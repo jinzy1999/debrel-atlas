@@ -14,12 +14,12 @@ jobs:
       - name: Resolve locked dependencies without package scripts
         run: |
           set -euo pipefail
-          docker pull node:22-bookworm
+          docker pull node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63
           mkdir vendor proof-run
           cp package.json package-lock.json vendor/
-          docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+          docker run --rm --memory 1536m --pids-limit 96 --cap-drop ALL --security-opt no-new-privileges \
             --user "$(id -u):$(id -g)" --env HOME=/tmp \
-            -v "$PWD/vendor:/app" -w /app node:22-bookworm \
+            -v "$PWD/vendor:/app" -w /app node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63 \
             npm ci --no-audit --no-fund --ignore-scripts --fetch-retries=1 --fetch-timeout=20000
       - name: Check reference verdicts and replay evidence without networking
         run: |
@@ -30,7 +30,7 @@ jobs:
             --tmpfs /tmp:rw,nosuid,nodev,noexec,mode=1777,size=256m \
             --memory 1536m --pids-limit 96 --env HOME=/tmp \
             -v "$PWD:/app:ro" -v "$PWD/proof-run:/results" -w /app \
-            node:22-bookworm bash -euo pipefail -c '
+            node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63 bash -euo pipefail -c '
               node test/oracle.mjs | tee /results/oracle.txt
               if [ -f proof/pin.json ]; then node replay.mjs verify proof; fi
               node replay.mjs build /results/fresh

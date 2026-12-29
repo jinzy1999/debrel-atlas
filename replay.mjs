@@ -24,6 +24,7 @@ function cli(name, args, home=receiver, negative=false) {
   assert.equal(r.signal,null);
   if (negative) {
     assert(r.status > 0, 'A mismatched receipt should fail');
+    assert.match(r.stderr+r.stdout, /sha256|pin|digest|mismatch/i);
     return;
   }
   if (r.status !== 0) throw Error(name+' '+args[0]+': '+r.stderr.slice(0,1200)+' '+r.stdout.slice(0,440));
@@ -116,12 +117,35 @@ function check(record) {
   const pin=json(pinFile);
   assert.equal(digest(image),pin.sha256);
   const results=json(join(output,'search.json'));
+  const bytes=readFileSync(image);
+  const ids=new Set(), hits=new Set();
   assert.equal(results.length,Object.keys(topics).length);
   for (const [marker,topic] of Object.entries(topics)) {
     const row=results.find(r=>r.topic===topic);
     assert(row && row.query===marker && row.topHit.toLowerCase().includes(marker));
     const file=join(output,topic+'.receipt.json');
+    const bundle=json(file);
+    const rec=bundle.receipt;
+    assert.equal(rec.receiptId,row.receiptId);
+    assert(!ids.has(rec.receiptId));
+    ids.add(rec.receiptId);
+    assert.equal(rec.query,marker);
+    assert.deepEqual(rec.queryResult.plan.textQuery.terms.map(t=>t.text),[marker]);
+    assert.equal(rec.hitCount,1);
+    const object=rec.queryResult.hits[0].objectId;
+    assert(!hits.has(object));
+    hits.add(object);
+    assert.equal(rec.returned[0].objectId,object);
+    assert.equal(rec.authorization.allowedHits[0].objectId,object);
+    const path='skills/'+topic+'/SKILL.md';
+    assert.equal(row.topHit.split('\n')[0],'source: '+path);
+    assert.equal(row.topHit.split('\n').slice(3).join('\n').trim(),text(path).trim());
+    assert(bytes.includes(Buffer.from(row.topHit)));
     const outputText=knolo('receipt','verify',file,'--pack',image);
+    const checked=JSON.parse(outputText);
+    assert.equal(checked.receiptId,row.receiptId);
+    assert.equal(checked.ok,true);
+    assert.equal(checked.decision,'allow');
     const citeText=knolo('receipt','cite',file,'--pack',image);
     const citation=JSON.parse(citeText);
     assert.equal(citation.version,'knolo-verified-answer-v1');

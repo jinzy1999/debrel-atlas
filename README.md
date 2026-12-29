@@ -36,3 +36,17 @@ The Knolo receipts check query integrity against an image. They cannot establish
 [Debian Policy, chapter 7](https://www.debian.org/doc/debian-policy/ch-relationships.html) · [Dpkg::Deps](https://manpages.debian.org/bookworm/libdpkg-perl/Dpkg::Deps.3perl.en.html) · [Knolo mount guide](https://github.com/HiveForensics-AI/knolo-core/blob/50a6d51b3c8643b0fef813cbe51a7b185613d23f/docs/guides/pack-share-mount.md)
 
 Original notes, fixtures and tools created with OpenAI Codex. Licensed under [Apache-2.0](LICENSE). External tools retain their respective licenses.
+
+## Inspect the published evidence
+
+[Native reference table](proof/oracle.txt) · [MCP top hits](proof/search.json) · [Image pin](proof/pin.json) · [Example receipt](proof/padding.receipt.json) · [Verification](proof/padding.verify.txt) · [Citation](proof/padding.cite.json)
+
+The image and receipt files in [proof/](proof/) were built by [this run](https://github.com/jinzy1999/debrel-atlas/actions/runs/52641354296). Replay the shipped bytes with the commands below after the locked install above. Fresh builds can have different timestamps or receipt identifiers. Keep each set of files together.
+
+```sh
+node replay.mjs verify proof
+node_modules/.bin/knolo receipt verify proof/padding.receipt.json --pack proof/skills.v5
+node_modules/.bin/knolo receipt cite proof/padding.receipt.json --pack proof/skills.v5
+```
+
+For a quick sanity check, compare WS04 and NEG02 in the reference table. Both match the same padded equality. The first satisfies a requirement, while the second activates a prohibition. WS06 shows why simply dropping the version constraint would be incorrect.

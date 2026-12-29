@@ -1,0 +1,35 @@
+Debian 'dpkg' package management program version 1.21.23 (amd64). | Dpkg::Deps 1.07 | host/build amd64
+id | fixture | field | expression | match | field decision
+WS01 | direct | Depends | "libdemo (= 1.0)" | yes | met
+WS02 | direct | Depends | "libdemo ( = 1.0)" | yes | met
+WS03 | direct | Depends | "libdemo (= 1.0 )" | yes | met
+WS04 | direct | Depends | "libdemo ( = 1.0 )" | yes | met
+WS05 | direct | Depends | "libdemo (\t=\t1.0\t)" | yes | met
+WS06 | direct | Depends | "libdemo ( = 1.1 )" | no | unmet
+WS07 | direct | Pre-Depends | "libdemo ( = 1.0 )" | yes | met
+WS08 | direct | Pre-Depends | "libdemo ( >> 1.0 )" | no | unmet
+NEG01 | direct | Conflicts | "libdemo (= 1.0)" | yes | triggered
+NEG02 | direct | Conflicts | "libdemo ( = 1.0 )" | yes | triggered
+NEG03 | direct | Conflicts | "libdemo ( = 1.1 )" | no | clear
+NEG04 | direct | Breaks | "libdemo ( <= 1.0 )" | yes | triggered
+NEG05 | direct | Breaks | "libdemo ( << 1.0 )" | no | clear
+ALT01 | direct | Depends | "libabsent | libdemo ( = 1.0 ), librev" | yes | met
+ALT02 | direct | Depends | "libabsent | libdemo ( = 1.0 ), libother" | no | unmet
+ALT03 | direct | Depends | "libdemo (>> 1.0) | libpreview (<< 2.0)" | yes | met
+ALT04 | direct | Depends | "libdemo (>> 1.0) | libpreview (>= 2.0)" | no | unmet
+VER01 | direct | Depends | "libpreview (<< 2.0)" | yes | met
+VER02 | direct | Depends | "libpreview (>= 2.0)" | no | unmet
+VER03 | direct | Depends | "libepoch (>> 99.0)" | yes | met
+VER04 | direct | Depends | "libepoch (= 1.0)" | no | unmet
+VER05 | direct | Depends | "librev (>> 1.0-9)" | yes | met
+VER06 | direct | Depends | "librev (<< 1.0-9)" | no | unmet
+VIR01 | versioned | Depends | "mail-transport-agent (>= 2)" | yes | met
+VIR02 | versioned | Depends | "mail-transport-agent (>= 3)" | no | unmet
+VIR03 | unversioned | Depends | "mail-transport-agent" | yes | met
+VIR04 | unversioned | Depends | "mail-transport-agent (>= 2)" | no | unmet
+VIR05 | versioned | Conflicts | "mail-transport-agent ( = 2 )" | yes | triggered
+VIR06 | unversioned | Conflicts | "mail-transport-agent ( = 2 )" | no | clear
+MA01 | allowed | Depends | "libcodec:any (>= 1.0)" | yes | met
+MA02 | ordinary | Depends | "libcodec:any (>= 1.0)" | no | unmet
+MA03 | ordinary | Depends | "libcodec (>= 1.0)" | yes | met
+PASS 32 field decisions
