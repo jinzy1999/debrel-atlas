@@ -1,0 +1,48 @@
+name: Replay Debian fixtures
+on: workflow_dispatch
+permissions: {}
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Get this public commit without checkout credentials
+        run: |
+          set -euo pipefail
+          curl --proto '=https' -fsS --retry 2 --max-time 30 "https://codeload.github.com/$GITHUB_REPOSITORY/tar.gz/$GITHUB_SHA" \
+            | tar -xz --strip-components=1
+      - name: Resolve locked dependencies without package scripts
+        run: |
+          set -euo pipefail
+          docker pull node:22-bookworm
+          mkdir vendor proof-run
+          cp package.json package-lock.json vendor/
+          docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp \
+            -v "$PWD/vendor:/app" -w /app node:22-bookworm \
+            npm ci --no-audit --no-fund --ignore-scripts --fetch-retries=1 --fetch-timeout=20000
+      - name: Check reference verdicts and replay evidence without networking
+        run: |
+          set -euo pipefail
+          mv vendor/node_modules .
+          docker run --rm --network none --cap-drop ALL --read-only \
+            --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,mode=1777,size=256m \
+            --memory 1536m --pids-limit 96 --env HOME=/tmp \
+            -v "$PWD:/app:ro" -v "$PWD/proof-run:/results" -w /app \
+            node:22-bookworm bash -euo pipefail -c '
+              node test/oracle.mjs | tee /results/oracle.txt
+              if [ -f proof/pin.json ]; then node replay.mjs verify proof; fi
+              node replay.mjs build /results/fresh
+              node replay.mjs verify /results/fresh'
+      - name: Retain evidence for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: debrel-evidence
+          path: |
+            proof-run/oracle.txt
+            proof-run/fresh/skills.v5
+            proof-run/fresh/*.json
+            proof-run/fresh/*.verify.txt
+          retention-days: 2
+          if-no-files-found: error

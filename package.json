@@ -1,0 +1,20 @@
+{
+  "name": "debrel-atlas",
+  "version": "1.0.0",
+  "description": "Debian relationship fixtures, reference checks and a portable Knolo query replay",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@knolo/box": "0.1.2",
+    "@knolo/cli": "6.2.11",
+    "@knolo/core": "6.2.4",
+    "@knolo/exchange": "0.1.1",
+    "@knolo/mcp": "0.2.4",
+    "@knolo/tools": "0.2.2",
+    "@modelcontextprotocol/core": "2.3.1",
+    "@modelcontextprotocol/server": "2.3.1",
+    "zod": "4.2.1",
+    "typescript": "5.9.3"
+  }
+}

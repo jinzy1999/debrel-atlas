@@ -1,0 +1,59 @@
+{
+  "license": "Apache-2.0",
+  "architecture": "amd64",
+  "fixtures": {
+    "direct": [
+      {"name":"libdemo", "version":"1.0"},
+      {"name":"libpreview", "version":"2.0~rc1"},
+      {"name":"libepoch", "version":"1:1.0"},
+      {"name":"librev", "version":"1.0-10"}
+    ],
+    "versioned": [
+      {"name":"example-mailer", "version":"9", "provides":"mail-transport-agent ( = 2 )"}
+    ],
+    "unversioned": [
+      {"name":"example-mailer", "version":"9", "provides":"mail-transport-agent"}
+    ],
+    "allowed": [
+      {"name":"libcodec", "version":"1.0", "multiArch":"allowed"}
+    ],
+    "ordinary": [
+      {"name":"libcodec", "version":"1.0", "multiArch":"no"}
+    ]
+  },
+  "columns": ["id", "fixture", "field", "expression", "expectedFieldDecision"],
+  "cases": [
+    ["WS01", "direct", "Depends", "libdemo (= 1.0)", "met"],
+    ["WS02", "direct", "Depends", "libdemo ( = 1.0)", "met"],
+    ["WS03", "direct", "Depends", "libdemo (= 1.0 )", "met"],
+    ["WS04", "direct", "Depends", "libdemo ( = 1.0 )", "met"],
+    ["WS05", "direct", "Depends", "libdemo (\t=\t1.0\t)", "met"],
+    ["WS06", "direct", "Depends", "libdemo ( = 1.1 )", "unmet"],
+    ["WS07", "direct", "Pre-Depends", "libdemo ( = 1.0 )", "met"],
+    ["WS08", "direct", "Pre-Depends", "libdemo ( >> 1.0 )", "unmet"],
+    ["NEG01", "direct", "Conflicts", "libdemo (= 1.0)", "triggered"],
+    ["NEG02", "direct", "Conflicts", "libdemo ( = 1.0 )", "triggered"],
+    ["NEG03", "direct", "Conflicts", "libdemo ( = 1.1 )", "clear"],
+    ["NEG04", "direct", "Breaks", "libdemo ( <= 1.0 )", "triggered"],
+    ["NEG05", "direct", "Breaks", "libdemo ( << 1.0 )", "clear"],
+    ["ALT01", "direct", "Depends", "libabsent | libdemo ( = 1.0 ), librev", "met"],
+    ["ALT02", "direct", "Depends", "libabsent | libdemo ( = 1.0 ), libother", "unmet"],
+    ["ALT03", "direct", "Depends", "libdemo (>> 1.0) | libpreview (<< 2.0)", "met"],
+    ["ALT04", "direct", "Depends", "libdemo (>> 1.0) | libpreview (>= 2.0)", "unmet"],
+    ["VER01", "direct", "Depends", "libpreview (<< 2.0)", "met"],
+    ["VER02", "direct", "Depends", "libpreview (>= 2.0)", "unmet"],
+    ["VER03", "direct", "Depends", "libepoch (>> 99.0)", "met"],
+    ["VER04", "direct", "Depends", "libepoch (= 1.0)", "unmet"],
+    ["VER05", "direct", "Depends", "librev (>> 1.0-9)", "met"],
+    ["VER06", "direct", "Depends", "librev (<< 1.0-9)", "unmet"],
+    ["VIR01", "versioned", "Depends", "mail-transport-agent (>= 2)", "met"],
+    ["VIR02", "versioned", "Depends", "mail-transport-agent (>= 3)", "unmet"],
+    ["VIR03", "unversioned", "Depends", "mail-transport-agent", "met"],
+    ["VIR04", "unversioned", "Depends", "mail-transport-agent (>= 2)", "unmet"],
+    ["VIR05", "versioned", "Conflicts", "mail-transport-agent ( = 2 )", "triggered"],
+    ["VIR06", "unversioned", "Conflicts", "mail-transport-agent ( = 2 )", "clear"],
+    ["MA01", "allowed", "Depends", "libcodec:any (>= 1.0)", "met"],
+    ["MA02", "ordinary", "Depends", "libcodec:any (>= 1.0)", "unmet"],
+    ["MA03", "ordinary", "Depends", "libcodec (>= 1.0)", "met"]
+  ]
+}
