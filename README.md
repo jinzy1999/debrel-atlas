@@ -6,6 +6,37 @@ Start with [the whitespace exercise](skills/padding/SKILL.md). Try a matching re
 
 This repository pairs small, searchable explanations with [synthetic package facts](test/cases.json) and a [reference check](test/oracle.mjs). The examples require no package installation or access to a real package database. The portable Knolo image can be checked independently of the Debian evaluation.
 
+## Compare your planner
+
+[Open the comparison tool](https://jinzy1999.github.io/debrel-atlas/) or save [the standalone HTML file](docs/index.html) and open it offline. It includes the test inputs, checked reference table, five query receipts and the image. Input stays in memory. Choose **Download test inputs**, run your planner on the supplied fields and paste its output. The file contains synthetic package records and no expected results.
+
+The [example](report/sample.json) includes three different failure modes. In WS04, a wrong match leads to a consistent but wrong decision. In NEG02 the match is correct and the decision is reversed. In VER02 the two errors cancel out, so checking only the final decision would miss a defect. Expand a case to compare neighboring inputs and download the relevant Knolo receipt.
+
+The same comparison works from the command line with Node 22 or newer and no npm install.
+
+```sh
+node report/cli.mjs report/sample.json
+node --test test/compare.mjs test/report.mjs
+node report/build.mjs --check
+```
+
+The first command intentionally exits 1. Replace the example path with your file or use `-` to read JSON on standard input. Submit one row per ID. A missing row is unchecked. A submitted `unknown` is a real three-valued result.
+
+```json
+{"format":"debrel-results-v1","results":[{"id":"WS04","match":"yes","decision":"met"}]}
+```
+
+| Exit | Meaning |
+|---:|---|
+| 0 | All 32 cases agree |
+| 1 | At least one difference |
+| 2 | Rows supplied agree but coverage is incomplete |
+| 3 | Invalid input or inconsistent reference |
+
+`matchDiff` and `decisionDiff` compare each output with the native reference. `policyDiff` separately checks whether the decision follows from the **submitted** match under this closed fixture. For these examples, only `yes` satisfies a requirement or triggers a prohibition. Inspect the attached package facts and controls before diagnosing a cause.
+
+The tool compares against saved evidence. Use the replay instructions below to verify the original bytes and rerun the native checks. A related note can use different synthetic package names. Its receipt establishes retrieval of that note. The three Multi-Arch probes have no corresponding note and show no receipt.
+
 | Symptom | Search key | Cases |
 | --- | --- | --- |
 | A formatting change breaks equality | [spacepin](skills/padding/SKILL.md) | WS |

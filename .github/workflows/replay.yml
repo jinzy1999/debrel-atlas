@@ -32,6 +32,9 @@ jobs:
             -v "$PWD:/app:ro" -v "$PWD/proof-run:/results" -w /app \
             node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63 bash -euo pipefail -c '
               node test/oracle.mjs | tee /results/oracle.txt
+              cmp proof/oracle.txt /results/oracle.txt
+              node --test test/compare.mjs test/report.mjs
+              node report/build.mjs --check
               if [ -f proof/pin.json ]; then node replay.mjs verify proof; fi
               node replay.mjs build /results/fresh
               node replay.mjs verify /results/fresh'

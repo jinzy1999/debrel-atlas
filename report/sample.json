@@ -1,0 +1,10 @@
+{
+  "format": "debrel-results-v1",
+  "results": [
+    {"id":"WS01",  "match":"yes", "decision":"met"},
+    {"id":"WS04",  "match":"no",  "decision":"unmet"},
+    {"id":"WS06",  "match":"no",  "decision":"unmet"},
+    {"id":"NEG02", "match":"yes", "decision":"clear"},
+    {"id":"VER02", "match":"yes", "decision":"unmet"}
+  ]
+}

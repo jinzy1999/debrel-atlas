@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-Bdl1+WuANJKwkBoRq0uBA1VV/dNerkhA9Xv+QA9mAuI='; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check a Debian package planner · Debrel Atlas</title>
+<style>
+  :root {
+    --ink: #142b35;
+    --muted: #4e6370;
+    --line: #cedadf;
+    --green: #006450;
+    --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font: 100%/1.5 system-ui, sans-serif;
+    color: var(--ink);
+    background: #f3f6f7;
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, p, pre { margin: 0 }
+  body { overflow-wrap: anywhere }
+  main, .bar { width: min(74rem, 92%); margin: auto }
+  .mast { background: white; border-bottom: 1px solid var(--line) }
+  .bar, .brand, .local, .actions, .ref, article header, .panel-title {
+    display: flex; align-items: center; gap: .65rem; flex-wrap: wrap;
+  }
+  .bar, .panel-title, article header { justify-content: space-between }
+  .bar { padding-block: 1rem }
+  .brand { font-weight: 750; font-size: 1.14rem; letter-spacing: -.04em }
+  .mark {
+    width: 1.2rem; height: 1.2rem; margin: 0 .35rem .22rem .03rem;
+    border: 2px solid var(--ink); border-radius: 3px;
+    background: #75e1c3; box-shadow: .24rem .24rem 0 var(--ink);
+  }
+  .local { font-size: .86rem; color: var(--green); gap: .48rem }
+  .local::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #098167 }
+  .intro { padding-block: clamp(1.4rem, 4vw, 3rem) 1.65rem }
+  h1 { font-size: clamp(1.95rem, 4.7vw, 3.45rem); line-height: 1.09; letter-spacing: -.055em; text-wrap: balance }
+  .intro p { color: var(--muted); margin: .75rem 0 1rem; max-width: 70ch; font-size: 1.04rem }
+  .ref { color: #314c58; gap: .45rem .85rem; font: .82rem/1.6 var(--mono) }
+  .ref span { padding-left: .68rem; border-left: 2px solid #9eb7bd }
+  .ref span:first-child { border-color: #07866d }
+  .workbench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.13fr); gap: 1.25rem; align-items: start }
+  .panel {
+    min-width: 0; padding: clamp(.95rem, 2.1vw, 1.45rem);
+    border: 1px solid var(--line); background: white; border-radius: .85rem;
+    box-shadow: 0 2px 3px #142b3505;
+  }
+  h2 { font-size: 1.16rem; letter-spacing: -.025em }
+  button, textarea { font: inherit }
+  button {
+    background: white; color: var(--ink); cursor: pointer; border-radius: .44rem;
+    padding: .6rem .9rem; font-size: .9rem; line-height: 1.35; min-height: 2.75rem;
+    border: 1px solid #afc1c8; font-weight: 620; max-width: 100%;
+  }
+  button:hover { background: #edf6f5; border-color: var(--green) }
+  button:disabled { color: #687b83; cursor: default }
+  #run { background: var(--green); border-color: var(--green); color: white; flex: 1 }
+  #run:hover { background: #004d40 }
+  #loadDemo { color: var(--green); font-size: .88rem; border-color: transparent; padding-inline: .5rem }
+  :focus-visible { outline: .2rem solid #145ed0; outline-offset: .19rem }
+  .hint, #summary, #status, article p, footer { color: var(--muted); font-size: .92rem }
+  textarea {
+    display: block; margin: .85rem 0 1rem; width: 100%; min-height: 10rem; resize: vertical;
+    border: 1px solid #0b1f29; border-radius: .58rem; padding: 1rem;
+    font: .92rem/1.6 var(--mono); tab-size: 2; color: #ddfff5; background: #122934;
+    caret-color: #75e1c3; color-scheme: dark;
+  }
+  textarea::placeholder { color: #bed1da; opacity: 1 }
+  code, pre { font-family: var(--mono) }
+  .legend { margin-top: 1.25rem; border-top: 1px solid var(--line); padding-top: .9rem }
+  .legend p { margin-top: .35rem; font-size: .88rem; color: var(--muted) }
+  .legend code { color: var(--ink); font-size: .95em }
+  #status:not(:empty) {
+    margin-top: .75rem; padding: .65rem .8rem; border-left: 3px solid #587683;
+    background: #f1f6f8; color: #244553;
+  }
+  #summary { margin-top: .45rem }
+  #rows > * { margin-top: 1rem }
+  .failure, .pass, .empty { padding: 1rem; border-radius: .55rem }
+  .empty, #rows:empty::after {
+    background: #f8fafb; color: var(--muted); text-align: center;
+    border: 1px dashed #a9bdc6; border-radius: .55rem;
+  }
+  #rows:empty::after { display: block; content: "Load the example or paste your results to start."; margin-top: 1.2rem; padding: 3rem 1.3rem }
+  .failure { background: #fff6f0; border: 1px solid #f1c1a5; color: #8c300c }
+  .pass { background: #edf9f4; border: 1px solid #9ccfbc; color: var(--green) }
+  article header { font-size: .92rem }
+  article header code { font-weight: 750; border: 1px solid currentColor; padding: .1rem .38rem; border-radius: .28rem }
+  pre {
+    white-space: pre-wrap; overflow-wrap: anywhere; font-size: .86rem; line-height: 1.55;
+    background: #ffffffce; color: var(--ink); padding: .75rem; border-radius: .35rem; margin: .7rem 0;
+  }
+  article p { color: #374d5a; margin-top: .5rem }
+  details { color: var(--ink); margin-top: .55rem }
+  summary { font-size: .9rem; font-weight: 650; cursor: pointer; padding-block: .7rem }
+  details button { margin: .45rem .45rem 0 0 }
+  footer { padding-block: 1.2rem 2.5rem }
+  @media (max-width: 52rem) {
+    .workbench { grid-template-columns: minmax(0, 1fr) }
+    textarea { font-size: 1rem }
+  }
+  @media (max-width: 33rem) {
+    .actions { gap: .6rem }
+    #download { flex-basis: 100% }
+    .intro p { font-size: .95rem }
+    .ref { font-size: .77rem }
+    .bar { padding-block: .85rem }
+  }
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="bar">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Debrel Atlas</div>
+    <span class="local">Runs locally in your browser</span>
+  </div>
+</header>
+<main>
+  <div class="intro">
+    <h1>Check a Debian package planner</h1>
+    <p>Compare your planner’s matches and field decisions with Debian’s reference results. Your input stays on this device.</p>
+    <div class="ref"><span>Debian Bookworm · amd64</span><span>Dpkg::Deps 1.07</span><span>32 test cases</span></div>
+  </div>
+  <div class="workbench">
+    <section class="panel">
+      <div class="panel-title">
+        <h2><label for="entry">Planner output</label></h2>
+        <button type="button" id="loadDemo">Load example</button>
+      </div>
+      <p class="hint">Paste JSON with one result per case ID. You can check a subset.</p>
+      <textarea id="entry" rows="9" aria-description="Paste JSON with one result per case ID. Each row needs an id, a match and a decision." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder='{
+  "format": "debrel-results-v1",
+  "results": [{
+    "id": "WS04",
+    "match": "yes",
+    "decision": "met"
+  }]
+}'></textarea>
+      <div class="actions">
+        <button type="button" id="run" aria-controls="rows summary status">Compare</button>
+        <button type="button" id="clear">Clear</button>
+        <button type="button" id="download">Download test inputs</button>
+      </div>
+      <div class="legend">
+        <p><code>match</code> accepts <code>yes</code>, <code>no</code> or <code>unknown</code>.</p>
+        <p>For <code>decision</code>, use <code>met</code> or <code>unmet</code> for requirements and <code>triggered</code> or <code>clear</code> for conflicts and breaks.</p>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Comparison</h2>
+      <div id="status" role="status" aria-atomic="true"></div>
+      <p id="summary" aria-live="polite" aria-atomic="true"></p>
+      <div id="rows"></div>
+    </section>
+  </div>
+  <footer>Missing cases remain unchecked and never count as passes. The reference evaluates individual fields using synthetic package data.
+    <a href="https://github.com/jinzy1999/debrel-atlas" rel="noreferrer">Code and reproduction guide</a>
+  </footer>
+</main>
+<script>
+"use strict";
+const data = {"fixtures":{"license":"Apache-2.0","architecture":"amd64","fixtures":{"direct":[{"name":"libdemo","version":"1.0"},{"name":"libpreview","version":"2.0~rc1"},{"name":"libepoch","version":"1:1.0"},{"name":"librev","version":"1.0-10"}],"versioned":[{"name":"example-mailer","version":"9","provides":"mail-transport-agent ( = 2 )"}],"unversioned":[{"name":"example-mailer","version":"9","provides":"mail-transport-agent"}],"allowed":[{"name":"libcodec","version":"1.0","multiArch":"allowed"}],"ordinary":[{"name":"libcodec","version":"1.0","multiArch":"no"}]},"columns":["id","fixture","field","expression","expectedFieldDecision"],"cases":[["WS01","direct","Depends","libdemo (= 1.0)","met"],["WS02","direct","Depends","libdemo ( = 1.0)","met"],["WS03","direct","Depends","libdemo (= 1.0 )","met"],["WS04","direct","Depends","libdemo ( = 1.0 )","met"],["WS05","direct","Depends","libdemo (\t=\t1.0\t)","met"],["WS06","direct","Depends","libdemo ( = 1.1 )","unmet"],["WS07","direct","Pre-Depends","libdemo ( = 1.0 )","met"],["WS08","direct","Pre-Depends","libdemo ( >> 1.0 )","unmet"],["NEG01","direct","Conflicts","libdemo (= 1.0)","triggered"],["NEG02","direct","Conflicts","libdemo ( = 1.0 )","triggered"],["NEG03","direct","Conflicts","libdemo ( = 1.1 )","clear"],["NEG04","direct","Breaks","libdemo ( \u003c= 1.0 )","triggered"],["NEG05","direct","Breaks","libdemo ( \u003c\u003c 1.0 )","clear"],["ALT01","direct","Depends","libabsent | libdemo ( = 1.0 ), librev","met"],["ALT02","direct","Depends","libabsent | libdemo ( = 1.0 ), libother","unmet"],["ALT03","direct","Depends","libdemo (>> 1.0) | libpreview (\u003c\u003c 2.0)","met"],["ALT04","direct","Depends","libdemo (>> 1.0) | libpreview (>= 2.0)","unmet"],["VER01","direct","Depends","libpreview (\u003c\u003c 2.0)","met"],["VER02","direct","Depends","libpreview (>= 2.0)","unmet"],["VER03","direct","Depends","libepoch (>> 99.0)","met"],["VER04","direct","Depends","libepoch (= 1.0)","unmet"],["VER05","direct","Depends","librev (>> 1.0-9)","met"],["VER06","direct","Depends","librev (\u003c\u003c 1.0-9)","unmet"],["VIR01","versioned","Depends","mail-transport-agent (>= 2)","met"],["VIR02","versioned","Depends","mail-transport-agent (>= 3)","unmet"],["VIR03","unversioned","Depends","mail-transport-agent","met"],["VIR04","unversioned","Depends","mail-transport-agent (>= 2)","unmet"],["VIR05","versioned","Conflicts","mail-transport-agent ( = 2 )","triggered"],["VIR06","unversioned","Conflicts","mail-transport-agent ( = 2 )","clear"],["MA01","allowed","Depends","libcodec:any (>= 1.0)","met"],["MA02","ordinary","Depends","libcodec:any (>= 1.0)","unmet"],["MA03","ordinary","Depends","libcodec (>= 1.0)","met"]]},"oracle":"Debian 'dpkg' package management program version 1.21.23 (amd64). | Dpkg::Deps 1.07 | host/build amd64\nid | fixture | field | expression | match | field decision\nWS01 | direct | Depends | \"libdemo (= 1.0)\" | yes | met\nWS02 | direct | Depends | \"libdemo ( = 1.0)\" | yes | met\nWS03 | direct | Depends | \"libdemo (= 1.0 )\" | yes | met\nWS04 | direct | Depends | \"libdemo ( = 1.0 )\" | yes | met\nWS05 | direct | Depends | \"libdemo (\\t=\\t1.0\\t)\" | yes | met\nWS06 | direct | Depends | \"libdemo ( = 1.1 )\" | no | unmet\nWS07 | direct | Pre-Depends | \"libdemo ( = 1.0 )\" | yes | met\nWS08 | direct | Pre-Depends | \"libdemo ( >> 1.0 )\" | no | unmet\nNEG01 | direct | Conflicts | \"libdemo (= 1.0)\" | yes | triggered\nNEG02 | direct | Conflicts | \"libdemo ( = 1.0 )\" | yes | triggered\nNEG03 | direct | Conflicts | \"libdemo ( = 1.1 )\" | no | clear\nNEG04 | direct | Breaks | \"libdemo ( \u003c= 1.0 )\" | yes | triggered\nNEG05 | direct | Breaks | \"libdemo ( \u003c\u003c 1.0 )\" | no | clear\nALT01 | direct | Depends | \"libabsent | libdemo ( = 1.0 ), librev\" | yes | met\nALT02 | direct | Depends | \"libabsent | libdemo ( = 1.0 ), libother\" | no | unmet\nALT03 | direct | Depends | \"libdemo (>> 1.0) | libpreview (\u003c\u003c 2.0)\" | yes | met\nALT04 | direct | Depends | \"libdemo (>> 1.0) | libpreview (>= 2.0)\" | no | unmet\nVER01 | direct | Depends | \"libpreview (\u003c\u003c 2.0)\" | yes | met\nVER02 | direct | Depends | \"libpreview (>= 2.0)\" | no | unmet\nVER03 | direct | Depends | \"libepoch (>> 99.0)\" | yes | met\nVER04 | direct | Depends | \"libepoch (= 1.0)\" | no | unmet\nVER05 | direct | Depends | \"librev (>> 1.0-9)\" | yes | met\nVER06 | direct | Depends | \"librev (\u003c\u003c 1.0-9)\" | no | unmet\nVIR01 | versioned | Depends | \"mail-transport-agent (>= 2)\" | yes | met\nVIR02 | versioned | Depends | \"mail-transport-agent (>= 3)\" | no | unmet\nVIR03 | unversioned | Depends | \"mail-transport-agent\" | yes | met\nVIR04 | unversioned | Depends | \"mail-transport-agent (>= 2)\" | no | unmet\nVIR05 | versioned | Conflicts | \"mail-transport-agent ( = 2 )\" | yes | triggered\nVIR06 | unversioned | Conflicts | \"mail-transport-agent ( = 2 )\" | no | clear\nMA01 | allowed | Depends | \"libcodec:any (>= 1.0)\" | yes | met\nMA02 | ordinary | Depends | \"libcodec:any (>= 1.0)\" | no | unmet\nMA03 | ordinary | Depends | \"libcodec (>= 1.0)\" | yes | met\nPASS 32 field decisions\n","notes":{"padding":{"marker":"spacepin","id":"qr_2a355eefc80b42ce92fcadf8","excerpt":"source: skills/padding/SKILL.md\nlocator: lines 1-29\n\n# Exact dependencies with extra whitespace\n\nUse spacepin when a dependency disappears after a formatting change.\nThe only candidate is `libdemo` version `1.0`. These are synthetic binary\npackage records.\n\n```text\nPackage: spacepin\nVersion: 1.0\nDepends: libdemo ( = 1.0 )\n\nPackage: libdemo\nVersion: 1.0\n```\n\nBoth records belong in the dependency closure. Change only the constraint\nto `(= 1.0)`, `( = 1.0)` or `(= 1.0 )`. Each spelling must produce the\nsame package name, equality operator and version. A horizontal tab in\nplace of either padding space should also preserve the match.\n\nIf only leading padding fails, inspect whether the parser includes the\nparenthesized clause in the package name. If only trailing padding fails,\ncheck the captured version for a final blank. As a control, `(= 1.1)`\nmust remain unsatisfied. A parser that silently drops the constraint\nwould pass every positive case.\n\nThis checks a single relationship, independent of package configuration\norder. Keep the version token itself intact. [Debian Policy §7.1](https://www.debian.org/doc/debian-policy/ch-relationships.html#syntax-of-relationship-fields)","digest":"sha256-fe9c5716ffeddfbdf90692e02926747fa01d1e8c90818baa2b9e962d321fabb7","receipt":"ewogICJ2ZXJzaW9uIjogImtub2xvLXJlY2VpcHQtYnVuZGxlLXYxIiwKICAidHlwZSI6ICJvcGVuY2xhdy1rbm9sby1xdWVyeS12MSIsCiAgInBhY2siOiB7CiAgICAiYnl0ZVNoYTI1NiI6ICI4ZGM3ZTJhOGU0MTIzM2RlZDVkMjlmMmQzYzU2OTEyZjJhYTQxY2M1YWE0NzM2MGEwOGFiOWM0MDU0ZjllZmExIiwKICAgICJzdGF0ZVJvb3QiOiAic2hhMjU2LTZhYzQ0OWY2NGE3OTY1MmVhMzgxYjVlYTkxZDkxMmEzOWViMDU3ZTUzNTcyYTNmZjZjODcyNjA1ODQxZGYyZWIiCiAgfSwKICAicHJpbmNpcGFsIjogImJveDpyZWFkZXIiLAogICJwb2xpY3kiOiB7CiAgICAidmVyc2lvbiI6IDEsCiAgICAiZGVmYXVsdCI6ICJkZW55IiwKICAgICJydWxlcyI6IFsKICAgICAgewogICAgICAgICJlZmZlY3QiOiAiYWxsb3ciLAogICAgICAgICJhY3Rpb24iOiAicXVlcnkiLAogICAgICAgICJwcmluY2lwYWwiOiAiYm94OnJlYWRlciIsCiAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgIH0sCiAgICAgIHsKICAgICAgICAiZWZmZWN0IjogImFsbG93IiwKICAgICAgICAiYWN0aW9uIjogInJlYWQiLAogICAgICAgICJwcmluY2lwYWwiOiAiYm94OnJlYWRlciIsCiAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgIH0KICAgIF0KICB9LAogICJyZWRhY3RlZCI6IG51bGwsCiAgInJlY2VpcHQiOiB7CiAgICAidmVyc2lvbiI6ICJvcGVuY2xhdy1rbm9sby1xdWVyeS12MSIsCiAgICAicmVjZWlwdElkIjogInFyXzJhMzU1ZWVmYzgwYjQyY2U5MmZjYWRmOCIsCiAgICAiY3JlYXRlZEF0IjogIjIwMjYtMTItMjlUMjM6NTg6MTUuNTk4WiIsCiAgICAiaW1hZ2VJZCI6ICJza2lsbHMiLAogICAgImJ5dGVTaGEyNTYiOiAiOGRjN2UyYThlNDEyMzNkZWQ1ZDI5ZjJkM2M1NjkxMmYyYWE0MWNjNWFhNDczNjBhMDhhYjljNDA1NGY5ZWZhMSIsCiAgICAic3RhdGVSb290IjogInNoYTI1Ni02YWM0NDlmNjRhNzk2NTJlYTM4MWI1ZWE5MWQ5MTJhMzllYjA1N2U1MzU3MmEzZmY2Yzg3MjYwNTg0MWRmMmViIiwKICAgICJjYWxsZXIiOiB7CiAgICAgICJhZ2VudElkIjogInJlY2VpdmVyIiwKICAgICAgInNlc3Npb25JZCI6ICJkZWJyZWwtYXRsYXMiCiAgICB9LAogICAgInF1ZXJ5IjogInNwYWNlcGluIiwKICAgICJtYXRjaCI6ICJhbGwiLAogICAgImhpdENvdW50IjogMSwKICAgICJkdXJhdGlvbk1zIjogNiwKICAgICJxdWVyeVJlc3VsdCI6IHsKICAgICAgInZlcnNpb24iOiAxLAogICAgICAic3RhdGVSb290IjogInNoYTI1Ni02YWM0NDlmNjRhNzk2NTJlYTM4MWI1ZWE5MWQ5MTJhMzllYjA1N2U1MzU3MmEzZmY2Yzg3MjYwNTg0MWRmMmViIiwKICAgICAgInBsYW4iOiB7CiAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICJzb3VyY2UiOiAia25vd2xlZGdlLWltYWdlLXY1IiwKICAgICAgICAia2luZCI6ICJjaHVuayIsCiAgICAgICAgImZpbHRlcnMiOiBbXSwKICAgICAgICAic2VhcmNoIjogbnVsbCwKICAgICAgICAibGltaXQiOiA4LAogICAgICAgICJ0ZXh0UXVlcnkiOiB7CiAgICAgICAgICAibW9kZSI6ICJhbGwiLAogICAgICAgICAgInRlcm1zIjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgInRleHQiOiAic3BhY2VwaW4iLAogICAgICAgICAgICAgICJwaHJhc2UiOiBmYWxzZQogICAgICAgICAgICB9CiAgICAgICAgICBdLAogICAgICAgICAgInJhbmsiOiAicmVsZXZhbmNlIgogICAgICAgIH0KICAgICAgfSwKICAgICAgInBsYW5Sb290IjogInNoYTI1Ni1mZTFjMGRjYzk1NjBhOTI5NjI5NDYzNTRjMDViY2QwOGU0MTgzNTI3ODI4ZWYxNDI2ZDI5YTFiOGQ3NDUxM2UxIiwKICAgICAgImhpdHMiOiBbCiAgICAgICAgewogICAgICAgICAgIm9iamVjdElkIjogInNoYTI1Ni1lNjIwZGY3MTRkMGUyMTZlOTNkYjMyNzUxOWEzMGExM2JiMDBmMmNjZmJlMTJkOGM2ZGRkZDc0MTM3ZmM5ZDkxIiwKICAgICAgICAgICJraW5kIjogImNodW5rIgogICAgICAgIH0KICAgICAgXSwKICAgICAgInJlc3VsdFJvb3QiOiAic2hhMjU2LTRmNTJjYzcwZDc1Y2I1NmNjODUyODFhMjUyMDY2ZDk5NzQ4MGU3M2MyYzg4Y2NlYmFmZDhiMGUzN2FmYjhhY2YiCiAgICB9LAogICAgImF1dGhvcml6YXRpb24iOiB7CiAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgInN0YXRlUm9vdCI6ICJzaGEyNTYtNmFjNDQ5ZjY0YTc5NjUyZWEzODFiNWVhOTFkOTEyYTM5ZWIwNTdlNTM1NzJhM2ZmNmM4NzI2MDU4NDFkZjJlYiIsCiAgICAgICJwb2xpY3lSb290IjogInNoYTI1Ni1mOGEyMmE1ZjFjYzM3MDBhZjE1MDU2MzQzYmE4MzcyYzgwOTI3ZmU1YzYxOGJkNjlhOWZmZWI0NjYwOGRmMzM2IiwKICAgICAgInBsYW5Sb290IjogInNoYTI1Ni1mZTFjMGRjYzk1NjBhOTI5NjI5NDYzNTRjMDViY2QwOGU0MTgzNTI3ODI4ZWYxNDI2ZDI5YTFiOGQ3NDUxM2UxIiwKICAgICAgInByaW5jaXBhbCI6ICJib3g6cmVhZGVyIiwKICAgICAgImFjdGlvbiI6ICJxdWVyeSIsCiAgICAgICJkZWNpc2lvbiI6ICJhbGxvdyIsCiAgICAgICJhbGxvd2VkSGl0cyI6IFsKICAgICAgICB7CiAgICAgICAgICAib2JqZWN0SWQiOiAic2hhMjU2LWU2MjBkZjcxNGQwZTIxNmU5M2RiMzI3NTE5YTMwYTEzYmIwMGYyY2NmYmUxMmQ4YzZkZGRkNzQxMzdmYzlkOTEiLAogICAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgICAgfQogICAgICBdLAogICAgICAiZGVuaWVkSGl0cyI6IFtdLAogICAgICAiYXV0aG9yaXphdGlvblJvb3QiOiAic2hhMjU2LTM0NDM3NmNiZTQyY2M5OWMxMDNhOGU1ZWJiZWY3Y2FlMTFiNTI1NmJmZGZiY2I4YWY1YTY3ZTcxN2Q5NWVmNjAiCiAgICB9LAogICAgInJldHVybmVkIjogWwogICAgICB7CiAgICAgICAgIm9iamVjdElkIjogInNoYTI1Ni1lNjIwZGY3MTRkMGUyMTZlOTNkYjMyNzUxOWEzMGExM2JiMDBmMmNjZmJlMTJkOGM2ZGRkZDc0MTM3ZmM5ZDkxIiwKICAgICAgICAic3RhcnQiOiAwLAogICAgICAgICJlbmQiOiAxMTg3CiAgICAgIH0KICAgIF0sCiAgICAicmVjb3JkRGlnZXN0IjogInNoYTI1Ni03MmVlMjJjZjliNWRhNTJjZjIyNDNhYmQ4OGQ4MDUzYTVjMjAwNWI0MjM5ODVhY2I3OWI3NjhlYTE2Y2IzMTAwIgogIH0KfQo="},"conflicts":{"marker":"inverseedge","id":"qr_a53091ccaeda407c90a245a8","excerpt":"source: skills/conflicts/SKILL.md\nlocator: lines 1-30\n\n# When a planner misses a conflict\n\nUse inverseedge to check whether a version match excludes the proposed\npair of packages. Request both packages explicitly.\n\n```text\nPackage: inverseedge\nVersion: 3\nConflicts: libdemo ( = 1.0 )\n\nPackage: libdemo\nVersion: 1.0\n```\n\nThe match rules out keeping both packages unpacked. The same pair must\nstill conflict with `Conflicts: libdemo (= 1.0)`. If the padded form\npasses, trace the parsed target and version before changing the solver.\nSwitch only the target version to `1.1`. This particular conflict no\nlonger applies.\n\nTo separate field direction from parsing, substitute `Depends` for\n`Conflicts` and restore the target version to `1.0`. The same equality\nmatch now satisfies a requirement. Parsing errors can therefore produce\nboth a false missing dependency and a missed conflict.\n\nDo not generalize the unpacking restriction to `Breaks`. That field can\npermit both packages to be unpacked while preventing configuration of\nthe affected one. No removal strategy follows from this pairwise test.\n[Debian Policy §7.4](https://www.debian.org/doc/debian-policy/ch-relationships.html#conflicting-binary-packages-conflicts)","digest":"sha256-21f61c130b8a64ebf2f44b6f838a9c22f8e0c9cd9e672ddfdb570c64d16d4992","receipt":"ewogICJ2ZXJzaW9uIjogImtub2xvLXJlY2VpcHQtYnVuZGxlLXYxIiwKICAidHlwZSI6ICJvcGVuY2xhdy1rbm9sby1xdWVyeS12MSIsCiAgInBhY2siOiB7CiAgICAiYnl0ZVNoYTI1NiI6ICI4ZGM3ZTJhOGU0MTIzM2RlZDVkMjlmMmQzYzU2OTEyZjJhYTQxY2M1YWE0NzM2MGEwOGFiOWM0MDU0ZjllZmExIiwKICAgICJzdGF0ZVJvb3QiOiAic2hhMjU2LTZhYzQ0OWY2NGE3OTY1MmVhMzgxYjVlYTkxZDkxMmEzOWViMDU3ZTUzNTcyYTNmZjZjODcyNjA1ODQxZGYyZWIiCiAgfSwKICAicHJpbmNpcGFsIjogImJveDpyZWFkZXIiLAogICJwb2xpY3kiOiB7CiAgICAidmVyc2lvbiI6IDEsCiAgICAiZGVmYXVsdCI6ICJkZW55IiwKICAgICJydWxlcyI6IFsKICAgICAgewogICAgICAgICJlZmZlY3QiOiAiYWxsb3ciLAogICAgICAgICJhY3Rpb24iOiAicXVlcnkiLAogICAgICAgICJwcmluY2lwYWwiOiAiYm94OnJlYWRlciIsCiAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgIH0sCiAgICAgIHsKICAgICAgICAiZWZmZWN0IjogImFsbG93IiwKICAgICAgICAiYWN0aW9uIjogInJlYWQiLAogICAgICAgICJwcmluY2lwYWwiOiAiYm94OnJlYWRlciIsCiAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgIH0KICAgIF0KICB9LAogICJyZWRhY3RlZCI6IG51bGwsCiAgInJlY2VpcHQiOiB7CiAgICAidmVyc2lvbiI6ICJvcGVuY2xhdy1rbm9sby1xdWVyeS12MSIsCiAgICAicmVjZWlwdElkIjogInFyX2E1MzA5MWNjYWVkYTQwN2M5MGEyNDVhOCIsCiAgICAiY3JlYXRlZEF0IjogIjIwMjYtMTItMjlUMjM6NTg6MTUuNzE5WiIsCiAgICAiaW1hZ2VJZCI6ICJza2lsbHMiLAogICAgImJ5dGVTaGEyNTYiOiAiOGRjN2UyYThlNDEyMzNkZWQ1ZDI5ZjJkM2M1NjkxMmYyYWE0MWNjNWFhNDczNjBhMDhhYjljNDA1NGY5ZWZhMSIsCiAgICAic3RhdGVSb290IjogInNoYTI1Ni02YWM0NDlmNjRhNzk2NTJlYTM4MWI1ZWE5MWQ5MTJhMzllYjA1N2U1MzU3MmEzZmY2Yzg3MjYwNTg0MWRmMmViIiwKICAgICJjYWxsZXIiOiB7CiAgICAgICJhZ2VudElkIjogInJlY2VpdmVyIiwKICAgICAgInNlc3Npb25JZCI6ICJkZWJyZWwtYXRsYXMiCiAgICB9LAogICAgInF1ZXJ5IjogImludmVyc2VlZGdlIiwKICAgICJtYXRjaCI6ICJhbGwiLAogICAgImhpdENvdW50IjogMSwKICAgICJkdXJhdGlvbk1zIjogOCwKICAgICJxdWVyeVJlc3VsdCI6IHsKICAgICAgInZlcnNpb24iOiAxLAogICAgICAic3RhdGVSb290IjogInNoYTI1Ni02YWM0NDlmNjRhNzk2NTJlYTM4MWI1ZWE5MWQ5MTJhMzllYjA1N2U1MzU3MmEzZmY2Yzg3MjYwNTg0MWRmMmViIiwKICAgICAgInBsYW4iOiB7CiAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICJzb3VyY2UiOiAia25vd2xlZGdlLWltYWdlLXY1IiwKICAgICAgICAia2luZCI6ICJjaHVuayIsCiAgICAgICAgImZpbHRlcnMiOiBbXSwKICAgICAgICAic2VhcmNoIjogbnVsbCwKICAgICAgICAibGltaXQiOiA4LAogICAgICAgICJ0ZXh0UXVlcnkiOiB7CiAgICAgICAgICAibW9kZSI6ICJhbGwiLAogICAgICAgICAgInRlcm1zIjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgInRleHQiOiAiaW52ZXJzZWVkZ2UiLAogICAgICAgICAgICAgICJwaHJhc2UiOiBmYWxzZQogICAgICAgICAgICB9CiAgICAgICAgICBdLAogICAgICAgICAgInJhbmsiOiAicmVsZXZhbmNlIgogICAgICAgIH0KICAgICAgfSwKICAgICAgInBsYW5Sb290IjogInNoYTI1Ni03MDQ5ZjZiZTY1MWM5NmZiNWZhZjM2MjQ5ZTY3MWIyMDk5Nzk0NWE4OWQ1NTlmNTMxMzkwMTE4NjE5NThjMjllIiwKICAgICAgImhpdHMiOiBbCiAgICAgICAgewogICAgICAgICAgIm9iamVjdElkIjogInNoYTI1Ni0wYWUwZmZjYmNmYzcwNTVjZWE5ODY1ZDhkYWYxNWNiMGY1YmQ1MzViMzYzOGYyNDExMTExZjIzYWM5NDZjMjAyIiwKICAgICAgICAgICJraW5kIjogImNodW5rIgogICAgICAgIH0KICAgICAgXSwKICAgICAgInJlc3VsdFJvb3QiOiAic2hhMjU2LWFiYmU3NDE4ZDU3NTI0NGM1ODUwMjc5N2NkMGYyNjhkYTM2OGE1NTBmNTFjZDFkNGM0Y2Q2ODVhZDcxOTBmNzEiCiAgICB9LAogICAgImF1dGhvcml6YXRpb24iOiB7CiAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgInN0YXRlUm9vdCI6ICJzaGEyNTYtNmFjNDQ5ZjY0YTc5NjUyZWEzODFiNWVhOTFkOTEyYTM5ZWIwNTdlNTM1NzJhM2ZmNmM4NzI2MDU4NDFkZjJlYiIsCiAgICAgICJwb2xpY3lSb290IjogInNoYTI1Ni1mOGEyMmE1ZjFjYzM3MDBhZjE1MDU2MzQzYmE4MzcyYzgwOTI3ZmU1YzYxOGJkNjlhOWZmZWI0NjYwOGRmMzM2IiwKICAgICAgInBsYW5Sb290IjogInNoYTI1Ni03MDQ5ZjZiZTY1MWM5NmZiNWZhZjM2MjQ5ZTY3MWIyMDk5Nzk0NWE4OWQ1NTlmNTMxMzkwMTE4NjE5NThjMjllIiwKICAgICAgInByaW5jaXBhbCI6ICJib3g6cmVhZGVyIiwKICAgICAgImFjdGlvbiI6ICJxdWVyeSIsCiAgICAgICJkZWNpc2lvbiI6ICJhbGxvdyIsCiAgICAgICJhbGxvd2VkSGl0cyI6IFsKICAgICAgICB7CiAgICAgICAgICAib2JqZWN0SWQiOiAic2hhMjU2LTBhZTBmZmNiY2ZjNzA1NWNlYTk4NjVkOGRhZjE1Y2IwZjViZDUzNWIzNjM4ZjI0MTExMTFmMjNhYzk0NmMyMDIiLAogICAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgICAgfQogICAgICBdLAogICAgICAiZGVuaWVkSGl0cyI6IFtdLAogICAgICAiYXV0aG9yaXphdGlvblJvb3QiOiAic2hhMjU2LTI5NDc2OTMwZDA3NmY3Y2UyMGY3ZDY2OGRlMGVjOWZkNGJmMTU0ZGJjMzYzZTg0MTg1ZDE0NzBiMTY4ZWIyYzAiCiAgICB9LAogICAgInJldHVybmVkIjogWwogICAgICB7CiAgICAgICAgIm9iamVjdElkIjogInNoYTI1Ni0wYWUwZmZjYmNmYzcwNTVjZWE5ODY1ZDhkYWYxNWNiMGY1YmQ1MzViMzYzOGYyNDExMTExZjIzYWM5NDZjMjAyIiwKICAgICAgICAic3RhcnQiOiAwLAogICAgICAgICJlbmQiOiAxMjIwCiAgICAgIH0KICAgIF0sCiAgICAicmVjb3JkRGlnZXN0IjogInNoYTI1Ni04YTQ2M2FiNWZjNzVhMjBkZTg1MTA3ZGQwZGU3ZTIzMDZmYWY1MzgxZjRhMTA4ZDMzMDM1MGFiNmZmMTM5NTVjIgogIH0KfQo="},"alternatives":{"marker":"branchchoice","id":"qr_ab590cfa2ff4465da408ade5","excerpt":"source: skills/alternatives/SKILL.md\nlocator: lines 1-28\n\n# Fallbacks and mandatory dependency groups\n\nUse branchchoice to diagnose a resolver that abandons a valid fallback\nor skips a required package after a successful match.\n\n```text\nPackage: branchchoice\nVersion: 1\nDepends: engine-a (>= 2) | engine-b, shared-data\n```\n\nThe first group needs either a qualifying `engine-a` or any `engine-b`.\nThe second group always needs `shared-data`. Assume no virtual providers\nand no further dependencies or conflicts.\n\n| Available candidates | Expected |\n| --- | --- |\n| `engine-a` 1, `engine-b` 1, `shared-data` 1 | Pass through the fallback. |\n| `engine-a` 1, `shared-data` 1 | Fail the first group. |\n| `engine-a` 2, `engine-b` 1 | Fail the second group. |\n| `engine-a` 2, `shared-data` 1 | Pass through the first branch. |\n\nTrace the candidate verdicts inside each group, then combine the group\nverdicts. This makes a misplaced early return visible. Reversing the\nalternatives preserves satisfiability here but may change preference.\nThese cases cover binary `Depends`. Source autobuilders have special\nrules for alternatives. [Debian Policy §7.1](https://www.debian.org/doc/debian-policy/ch-relationships.html#syntax-of-relationship-fields)","digest":"sha256-1b27d7260b0a5d2f339985f8d92d4316c3d39ffa59e74d4fc8df68759d4160b1","receipt":"ewogICJ2ZXJzaW9uIjogImtub2xvLXJlY2VpcHQtYnVuZGxlLXYxIiwKICAidHlwZSI6ICJvcGVuY2xhdy1rbm9sby1xdWVyeS12MSIsCiAgInBhY2siOiB7CiAgICAiYnl0ZVNoYTI1NiI6ICI4ZGM3ZTJhOGU0MTIzM2RlZDVkMjlmMmQzYzU2OTEyZjJhYTQxY2M1YWE0NzM2MGEwOGFiOWM0MDU0ZjllZmExIiwKICAgICJzdGF0ZVJvb3QiOiAic2hhMjU2LTZhYzQ0OWY2NGE3OTY1MmVhMzgxYjVlYTkxZDkxMmEzOWViMDU3ZTUzNTcyYTNmZjZjODcyNjA1ODQxZGYyZWIiCiAgfSwKICAicHJpbmNpcGFsIjogImJveDpyZWFkZXIiLAogICJwb2xpY3kiOiB7CiAgICAidmVyc2lvbiI6IDEsCiAgICAiZGVmYXVsdCI6ICJkZW55IiwKICAgICJydWxlcyI6IFsKICAgICAgewogICAgICAgICJlZmZlY3QiOiAiYWxsb3ciLAogICAgICAgICJhY3Rpb24iOiAicXVlcnkiLAogICAgICAgICJwcmluY2lwYWwiOiAiYm94OnJlYWRlciIsCiAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgIH0sCiAgICAgIHsKICAgICAgICAiZWZmZWN0IjogImFsbG93IiwKICAgICAgICAiYWN0aW9uIjogInJlYWQiLAogICAgICAgICJwcmluY2lwYWwiOiAiYm94OnJlYWRlciIsCiAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgIH0KICAgIF0KICB9LAogICJyZWRhY3RlZCI6IG51bGwsCiAgInJlY2VpcHQiOiB7CiAgICAidmVyc2lvbiI6ICJvcGVuY2xhdy1rbm9sby1xdWVyeS12MSIsCiAgICAicmVjZWlwdElkIjogInFyX2FiNTkwY2ZhMmZmNDQ2NWRhNDA4YWRlNSIsCiAgICAiY3JlYXRlZEF0IjogIjIwMjYtMTItMjlUMjM6NTg6MTYuMDQ5WiIsCiAgICAiaW1hZ2VJZCI6ICJza2lsbHMiLAogICAgImJ5dGVTaGEyNTYiOiAiOGRjN2UyYThlNDEyMzNkZWQ1ZDI5ZjJkM2M1NjkxMmYyYWE0MWNjNWFhNDczNjBhMDhhYjljNDA1NGY5ZWZhMSIsCiAgICAic3RhdGVSb290IjogInNoYTI1Ni02YWM0NDlmNjRhNzk2NTJlYTM4MWI1ZWE5MWQ5MTJhMzllYjA1N2U1MzU3MmEzZmY2Yzg3MjYwNTg0MWRmMmViIiwKICAgICJjYWxsZXIiOiB7CiAgICAgICJhZ2VudElkIjogInJlY2VpdmVyIiwKICAgICAgInNlc3Npb25JZCI6ICJkZWJyZWwtYXRsYXMiCiAgICB9LAogICAgInF1ZXJ5IjogImJyYW5jaGNob2ljZSIsCiAgICAibWF0Y2giOiAiYWxsIiwKICAgICJoaXRDb3VudCI6IDEsCiAgICAiZHVyYXRpb25NcyI6IDUsCiAgICAicXVlcnlSZXN1bHQiOiB7CiAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgInN0YXRlUm9vdCI6ICJzaGEyNTYtNmFjNDQ5ZjY0YTc5NjUyZWEzODFiNWVhOTFkOTEyYTM5ZWIwNTdlNTM1NzJhM2ZmNmM4NzI2MDU4NDFkZjJlYiIsCiAgICAgICJwbGFuIjogewogICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAic291cmNlIjogImtub3dsZWRnZS1pbWFnZS12NSIsCiAgICAgICAgImtpbmQiOiAiY2h1bmsiLAogICAgICAgICJmaWx0ZXJzIjogW10sCiAgICAgICAgInNlYXJjaCI6IG51bGwsCiAgICAgICAgImxpbWl0IjogOCwKICAgICAgICAidGV4dFF1ZXJ5IjogewogICAgICAgICAgIm1vZGUiOiAiYWxsIiwKICAgICAgICAgICJ0ZXJtcyI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ0ZXh0IjogImJyYW5jaGNob2ljZSIsCiAgICAgICAgICAgICAgInBocmFzZSI6IGZhbHNlCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAicmFuayI6ICJyZWxldmFuY2UiCiAgICAgICAgfQogICAgICB9LAogICAgICAicGxhblJvb3QiOiAic2hhMjU2LWM3NjFkYzc4MzhlYjc2YmM5MTgyNjUzMWU2NTdmMTE0YzU5MjIyODFhY2ExZDRmZWI3ZDIzOWIwMmYzNTQxNGMiLAogICAgICAiaGl0cyI6IFsKICAgICAgICB7CiAgICAgICAgICAib2JqZWN0SWQiOiAic2hhMjU2LTU1NjEwNDEzN2VkMzg2Y2NjMTBjN2ZjYjYyNzY1YjE4MjQ4YWI4YjQyYTZiZTA2ZWMwNWI3Y2RlMzkxYjJjNDYiLAogICAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgICAgfQogICAgICBdLAogICAgICAicmVzdWx0Um9vdCI6ICJzaGEyNTYtN2RhOGQ3ZTgyNjI0NTY2NDQwOTU0MzA1MzNmN2IwNmNkOGIyYzY2ZTE5Mjk0Y2ZmOGYyMjE5YmQzZTc0NDIzMCIKICAgIH0sCiAgICAiYXV0aG9yaXphdGlvbiI6IHsKICAgICAgInZlcnNpb24iOiAxLAogICAgICAic3RhdGVSb290IjogInNoYTI1Ni02YWM0NDlmNjRhNzk2NTJlYTM4MWI1ZWE5MWQ5MTJhMzllYjA1N2U1MzU3MmEzZmY2Yzg3MjYwNTg0MWRmMmViIiwKICAgICAgInBvbGljeVJvb3QiOiAic2hhMjU2LWY4YTIyYTVmMWNjMzcwMGFmMTUwNTYzNDNiYTgzNzJjODA5MjdmZTVjNjE4YmQ2OWE5ZmZlYjQ2NjA4ZGYzMzYiLAogICAgICAicGxhblJvb3QiOiAic2hhMjU2LWM3NjFkYzc4MzhlYjc2YmM5MTgyNjUzMWU2NTdmMTE0YzU5MjIyODFhY2ExZDRmZWI3ZDIzOWIwMmYzNTQxNGMiLAogICAgICAicHJpbmNpcGFsIjogImJveDpyZWFkZXIiLAogICAgICAiYWN0aW9uIjogInF1ZXJ5IiwKICAgICAgImRlY2lzaW9uIjogImFsbG93IiwKICAgICAgImFsbG93ZWRIaXRzIjogWwogICAgICAgIHsKICAgICAgICAgICJvYmplY3RJZCI6ICJzaGEyNTYtNTU2MTA0MTM3ZWQzODZjY2MxMGM3ZmNiNjI3NjViMTgyNDhhYjhiNDJhNmJlMDZlYzA1YjdjZGUzOTFiMmM0NiIsCiAgICAgICAgICAia2luZCI6ICJjaHVuayIKICAgICAgICB9CiAgICAgIF0sCiAgICAgICJkZW5pZWRIaXRzIjogW10sCiAgICAgICJhdXRob3JpemF0aW9uUm9vdCI6ICJzaGEyNTYtOWViMjA2OWJmZjhmNDgwOGQ4ODMwM2JkNDliNDE5M2U5OGNhM2VjOTA1YjU2ODc5ZTVkMjJjMjIzZWY5NzNjNCIKICAgIH0sCiAgICAicmV0dXJuZWQiOiBbCiAgICAgIHsKICAgICAgICAib2JqZWN0SWQiOiAic2hhMjU2LTU1NjEwNDEzN2VkMzg2Y2NjMTBjN2ZjYjYyNzY1YjE4MjQ4YWI4YjQyYTZiZTA2ZWMwNWI3Y2RlMzkxYjJjNDYiLAogICAgICAgICJzdGFydCI6IDAsCiAgICAgICAgImVuZCI6IDEyMzkKICAgICAgfQogICAgXSwKICAgICJyZWNvcmREaWdlc3QiOiAic2hhMjU2LWZhMzJlMzBlNmNiOTk4NzNjYzU5NWQ0NDMxYWY2MDNmYWVlOTFlOWU4OGUxNzNhOTNkZDViMGM4YWQwMzI1MDAiCiAgfQp9Cg=="},"versionorder":{"marker":"versionrace","id":"qr_8ec595a9fd0d4a5696cfb07a","excerpt":"source: skills/versionorder/SKILL.md\nlocator: lines 1-25\n\n# Debian version comparisons at release boundaries\n\nUse versionrace to isolate a mistaken version sort from a missing\npackage. With the requirement below, evaluate one candidate at a time.\n\n```text\nDepends: versionrace (>= 2.0-1)\n```\n\n| Candidate | Satisfies | First deciding component |\n| --- | --- | --- |\n| `2.0~rc1-99` | No | The tilde sorts before the end of `2.0`. |\n| `2.0` | No | An absent revision compares as zero. |\n| `2.0-1` | Yes | Equality meets the inclusive bound. |\n| `2.0-10` | Yes | The revision is numerically greater than one. |\n| `1:1.0-1` | Yes | Epoch one outranks the implicit epoch zero. |\n\nTo catch lexical ordering of digit runs, raise the minimum to\n`2.0-9`. The candidate `2.0-10` still passes, while `2.0-1` now fails.\nTo check strictness, use `(>> 2.0-1)` and ensure equality fails.\n\nRecord the first difference in epoch, upstream version or Debian revision.\nThis test only checks comparison. It does not select a preferred repository\nor decide an upgrade policy. [Debian Policy §5.6.12](https://www.debian.org/doc/debian-policy/ch-controlfields.html#version)","digest":"sha256-3fb90271631c194b3404df71a44844e8af2b4ec3a96b369e5e93696f55f3a178","receipt":"ewogICJ2ZXJzaW9uIjogImtub2xvLXJlY2VpcHQtYnVuZGxlLXYxIiwKICAidHlwZSI6ICJvcGVuY2xhdy1rbm9sby1xdWVyeS12MSIsCiAgInBhY2siOiB7CiAgICAiYnl0ZVNoYTI1NiI6ICI4ZGM3ZTJhOGU0MTIzM2RlZDVkMjlmMmQzYzU2OTEyZjJhYTQxY2M1YWE0NzM2MGEwOGFiOWM0MDU0ZjllZmExIiwKICAgICJzdGF0ZVJvb3QiOiAic2hhMjU2LTZhYzQ0OWY2NGE3OTY1MmVhMzgxYjVlYTkxZDkxMmEzOWViMDU3ZTUzNTcyYTNmZjZjODcyNjA1ODQxZGYyZWIiCiAgfSwKICAicHJpbmNpcGFsIjogImJveDpyZWFkZXIiLAogICJwb2xpY3kiOiB7CiAgICAidmVyc2lvbiI6IDEsCiAgICAiZGVmYXVsdCI6ICJkZW55IiwKICAgICJydWxlcyI6IFsKICAgICAgewogICAgICAgICJlZmZlY3QiOiAiYWxsb3ciLAogICAgICAgICJhY3Rpb24iOiAicXVlcnkiLAogICAgICAgICJwcmluY2lwYWwiOiAiYm94OnJlYWRlciIsCiAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgIH0sCiAgICAgIHsKICAgICAgICAiZWZmZWN0IjogImFsbG93IiwKICAgICAgICAiYWN0aW9uIjogInJlYWQiLAogICAgICAgICJwcmluY2lwYWwiOiAiYm94OnJlYWRlciIsCiAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgIH0KICAgIF0KICB9LAogICJyZWRhY3RlZCI6IG51bGwsCiAgInJlY2VpcHQiOiB7CiAgICAidmVyc2lvbiI6ICJvcGVuY2xhdy1rbm9sby1xdWVyeS12MSIsCiAgICAicmVjZWlwdElkIjogInFyXzhlYzU5NWE5ZmQwZDRhNTY5NmNmYjA3YSIsCiAgICAiY3JlYXRlZEF0IjogIjIwMjYtMTItMjlUMjM6NTg6MTUuOTM4WiIsCiAgICAiaW1hZ2VJZCI6ICJza2lsbHMiLAogICAgImJ5dGVTaGEyNTYiOiAiOGRjN2UyYThlNDEyMzNkZWQ1ZDI5ZjJkM2M1NjkxMmYyYWE0MWNjNWFhNDczNjBhMDhhYjljNDA1NGY5ZWZhMSIsCiAgICAic3RhdGVSb290IjogInNoYTI1Ni02YWM0NDlmNjRhNzk2NTJlYTM4MWI1ZWE5MWQ5MTJhMzllYjA1N2U1MzU3MmEzZmY2Yzg3MjYwNTg0MWRmMmViIiwKICAgICJjYWxsZXIiOiB7CiAgICAgICJhZ2VudElkIjogInJlY2VpdmVyIiwKICAgICAgInNlc3Npb25JZCI6ICJkZWJyZWwtYXRsYXMiCiAgICB9LAogICAgInF1ZXJ5IjogInZlcnNpb25yYWNlIiwKICAgICJtYXRjaCI6ICJhbGwiLAogICAgImhpdENvdW50IjogMSwKICAgICJkdXJhdGlvbk1zIjogNiwKICAgICJxdWVyeVJlc3VsdCI6IHsKICAgICAgInZlcnNpb24iOiAxLAogICAgICAic3RhdGVSb290IjogInNoYTI1Ni02YWM0NDlmNjRhNzk2NTJlYTM4MWI1ZWE5MWQ5MTJhMzllYjA1N2U1MzU3MmEzZmY2Yzg3MjYwNTg0MWRmMmViIiwKICAgICAgInBsYW4iOiB7CiAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICJzb3VyY2UiOiAia25vd2xlZGdlLWltYWdlLXY1IiwKICAgICAgICAia2luZCI6ICJjaHVuayIsCiAgICAgICAgImZpbHRlcnMiOiBbXSwKICAgICAgICAic2VhcmNoIjogbnVsbCwKICAgICAgICAibGltaXQiOiA4LAogICAgICAgICJ0ZXh0UXVlcnkiOiB7CiAgICAgICAgICAibW9kZSI6ICJhbGwiLAogICAgICAgICAgInRlcm1zIjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgInRleHQiOiAidmVyc2lvbnJhY2UiLAogICAgICAgICAgICAgICJwaHJhc2UiOiBmYWxzZQogICAgICAgICAgICB9CiAgICAgICAgICBdLAogICAgICAgICAgInJhbmsiOiAicmVsZXZhbmNlIgogICAgICAgIH0KICAgICAgfSwKICAgICAgInBsYW5Sb290IjogInNoYTI1Ni03NWM0ZjcxNzA0NDcxYWRkZTM1MWIwZjMxZGExMTk4NTRhYzFmNDU0MzAwNmEwMDVlOWIzOWYzNjNlMzEyMTJkIiwKICAgICAgImhpdHMiOiBbCiAgICAgICAgewogICAgICAgICAgIm9iamVjdElkIjogInNoYTI1Ni03Mzg1YTFlNDhkYWZhOWQwNmM0MTJiZGNmZWU4YWIyNTM5NTAzNzY4Mzg3ODk3YWIyYjczMDc2MWI5NjFlYjExIiwKICAgICAgICAgICJraW5kIjogImNodW5rIgogICAgICAgIH0KICAgICAgXSwKICAgICAgInJlc3VsdFJvb3QiOiAic2hhMjU2LWI3NmNiYmYxZTdmNDE3MmMzZmI3YTJiMDU1YzljYjc3YWY3NWZlYWFkYmE2ZmU4NzAyZTUzYzEyNGJlMDY2Y2EiCiAgICB9LAogICAgImF1dGhvcml6YXRpb24iOiB7CiAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgInN0YXRlUm9vdCI6ICJzaGEyNTYtNmFjNDQ5ZjY0YTc5NjUyZWEzODFiNWVhOTFkOTEyYTM5ZWIwNTdlNTM1NzJhM2ZmNmM4NzI2MDU4NDFkZjJlYiIsCiAgICAgICJwb2xpY3lSb290IjogInNoYTI1Ni1mOGEyMmE1ZjFjYzM3MDBhZjE1MDU2MzQzYmE4MzcyYzgwOTI3ZmU1YzYxOGJkNjlhOWZmZWI0NjYwOGRmMzM2IiwKICAgICAgInBsYW5Sb290IjogInNoYTI1Ni03NWM0ZjcxNzA0NDcxYWRkZTM1MWIwZjMxZGExMTk4NTRhYzFmNDU0MzAwNmEwMDVlOWIzOWYzNjNlMzEyMTJkIiwKICAgICAgInByaW5jaXBhbCI6ICJib3g6cmVhZGVyIiwKICAgICAgImFjdGlvbiI6ICJxdWVyeSIsCiAgICAgICJkZWNpc2lvbiI6ICJhbGxvdyIsCiAgICAgICJhbGxvd2VkSGl0cyI6IFsKICAgICAgICB7CiAgICAgICAgICAib2JqZWN0SWQiOiAic2hhMjU2LTczODVhMWU0OGRhZmE5ZDA2YzQxMmJkY2ZlZThhYjI1Mzk1MDM3NjgzODc4OTdhYjJiNzMwNzYxYjk2MWViMTEiLAogICAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgICAgfQogICAgICBdLAogICAgICAiZGVuaWVkSGl0cyI6IFtdLAogICAgICAiYXV0aG9yaXphdGlvblJvb3QiOiAic2hhMjU2LTkwYzA3ZWUyNzIxZDY0OGViZWQ0NTRhNjE3YmYwMWQyZjVkOTRjYTUyYTg0OTJmZjYwM2U1NDUzNTRkNWNmNzQiCiAgICB9LAogICAgInJldHVybmVkIjogWwogICAgICB7CiAgICAgICAgIm9iamVjdElkIjogInNoYTI1Ni03Mzg1YTFlNDhkYWZhOWQwNmM0MTJiZGNmZWU4YWIyNTM5NTAzNzY4Mzg3ODk3YWIyYjczMDc2MWI5NjFlYjExIiwKICAgICAgICAic3RhcnQiOiAwLAogICAgICAgICJlbmQiOiAxMTUwCiAgICAgIH0KICAgIF0sCiAgICAicmVjb3JkRGlnZXN0IjogInNoYTI1Ni04NzE2YTExYjY4MWE1ZjMzNjI2YzcxYjdiZWIxMDljZWI1MWQ3NTI5MWNjMGVjOTUxZDNiOWQ2NGY2YjQ0MDFiIgogIH0KfQo="},"provides":{"marker":"virtualoffer","id":"qr_81cfa20fc1734d5c9a010df4","excerpt":"source: skills/provides/SKILL.md\nlocator: lines 1-29\n\n# Versioned virtual packages\n\nUse virtualoffer when the version printed beside a provider looks\nnew enough but a dependency on its advertised feature fails.\n\n```text\nPackage: virtualoffer\nVersion: 9\nProvides: render-api (= 2)\n\nPackage: preview\nVersion: 1\nDepends: render-api (>= 3)\n```\n\nAssume there is no concrete package named `render-api` and no second\nprovider. The dependency fails. The comparison is between the advertised\nversion `2` and the requested minimum `3`. The provider's own version\n`9` applies to dependencies on its concrete name.\n\nChange the offer to `render-api ( = 3 )` and the dependency succeeds.\nRemove the version from the offer and it fails again. That bare offer\nwould still satisfy an unversioned `Depends: render-api`.\n\nKeep the operator rules separate. A versioned offer uses `=` even when\nthe consumer specifies a range. Treat `Provides: render-api (>= 3)`\nas invalid input. This example assumes a single architecture.\n[Debian Policy §7.5](https://www.debian.org/doc/debian-policy/ch-relationships.html#virtual-packages-provides)","digest":"sha256-dcf06ff3cec5c4529faf0e586cd21dbab550de8bb394774710c89aea7c042da3","receipt":"ewogICJ2ZXJzaW9uIjogImtub2xvLXJlY2VpcHQtYnVuZGxlLXYxIiwKICAidHlwZSI6ICJvcGVuY2xhdy1rbm9sby1xdWVyeS12MSIsCiAgInBhY2siOiB7CiAgICAiYnl0ZVNoYTI1NiI6ICI4ZGM3ZTJhOGU0MTIzM2RlZDVkMjlmMmQzYzU2OTEyZjJhYTQxY2M1YWE0NzM2MGEwOGFiOWM0MDU0ZjllZmExIiwKICAgICJzdGF0ZVJvb3QiOiAic2hhMjU2LTZhYzQ0OWY2NGE3OTY1MmVhMzgxYjVlYTkxZDkxMmEzOWViMDU3ZTUzNTcyYTNmZjZjODcyNjA1ODQxZGYyZWIiCiAgfSwKICAicHJpbmNpcGFsIjogImJveDpyZWFkZXIiLAogICJwb2xpY3kiOiB7CiAgICAidmVyc2lvbiI6IDEsCiAgICAiZGVmYXVsdCI6ICJkZW55IiwKICAgICJydWxlcyI6IFsKICAgICAgewogICAgICAgICJlZmZlY3QiOiAiYWxsb3ciLAogICAgICAgICJhY3Rpb24iOiAicXVlcnkiLAogICAgICAgICJwcmluY2lwYWwiOiAiYm94OnJlYWRlciIsCiAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgIH0sCiAgICAgIHsKICAgICAgICAiZWZmZWN0IjogImFsbG93IiwKICAgICAgICAiYWN0aW9uIjogInJlYWQiLAogICAgICAgICJwcmluY2lwYWwiOiAiYm94OnJlYWRlciIsCiAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgIH0KICAgIF0KICB9LAogICJyZWRhY3RlZCI6IG51bGwsCiAgInJlY2VpcHQiOiB7CiAgICAidmVyc2lvbiI6ICJvcGVuY2xhdy1rbm9sby1xdWVyeS12MSIsCiAgICAicmVjZWlwdElkIjogInFyXzgxY2ZhMjBmYzE3MzRkNWM5YTAxMGRmNCIsCiAgICAiY3JlYXRlZEF0IjogIjIwMjYtMTItMjlUMjM6NTg6MTUuODI1WiIsCiAgICAiaW1hZ2VJZCI6ICJza2lsbHMiLAogICAgImJ5dGVTaGEyNTYiOiAiOGRjN2UyYThlNDEyMzNkZWQ1ZDI5ZjJkM2M1NjkxMmYyYWE0MWNjNWFhNDczNjBhMDhhYjljNDA1NGY5ZWZhMSIsCiAgICAic3RhdGVSb290IjogInNoYTI1Ni02YWM0NDlmNjRhNzk2NTJlYTM4MWI1ZWE5MWQ5MTJhMzllYjA1N2U1MzU3MmEzZmY2Yzg3MjYwNTg0MWRmMmViIiwKICAgICJjYWxsZXIiOiB7CiAgICAgICJhZ2VudElkIjogInJlY2VpdmVyIiwKICAgICAgInNlc3Npb25JZCI6ICJkZWJyZWwtYXRsYXMiCiAgICB9LAogICAgInF1ZXJ5IjogInZpcnR1YWxvZmZlciIsCiAgICAibWF0Y2giOiAiYWxsIiwKICAgICJoaXRDb3VudCI6IDEsCiAgICAiZHVyYXRpb25NcyI6IDQsCiAgICAicXVlcnlSZXN1bHQiOiB7CiAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgInN0YXRlUm9vdCI6ICJzaGEyNTYtNmFjNDQ5ZjY0YTc5NjUyZWEzODFiNWVhOTFkOTEyYTM5ZWIwNTdlNTM1NzJhM2ZmNmM4NzI2MDU4NDFkZjJlYiIsCiAgICAgICJwbGFuIjogewogICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAic291cmNlIjogImtub3dsZWRnZS1pbWFnZS12NSIsCiAgICAgICAgImtpbmQiOiAiY2h1bmsiLAogICAgICAgICJmaWx0ZXJzIjogW10sCiAgICAgICAgInNlYXJjaCI6IG51bGwsCiAgICAgICAgImxpbWl0IjogOCwKICAgICAgICAidGV4dFF1ZXJ5IjogewogICAgICAgICAgIm1vZGUiOiAiYWxsIiwKICAgICAgICAgICJ0ZXJtcyI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ0ZXh0IjogInZpcnR1YWxvZmZlciIsCiAgICAgICAgICAgICAgInBocmFzZSI6IGZhbHNlCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAicmFuayI6ICJyZWxldmFuY2UiCiAgICAgICAgfQogICAgICB9LAogICAgICAicGxhblJvb3QiOiAic2hhMjU2LWU3ZGRhZTI5YjM4OWJjN2ZkYWU4ZDVhYjAzZTI3NjMyNDgzYjVlYjE0ZmUzNzJiZjY2ZTc1MjNjYWEyZWI5Y2UiLAogICAgICAiaGl0cyI6IFsKICAgICAgICB7CiAgICAgICAgICAib2JqZWN0SWQiOiAic2hhMjU2LTYyODQ3NGM5OTg2ZGZkN2RhM2Q3ODMwZDYyODFiYjgzMmI0NzdlMWE1ODg1Y2YyMTg5MDcyZGRhZDBhNzFkNzAiLAogICAgICAgICAgImtpbmQiOiAiY2h1bmsiCiAgICAgICAgfQogICAgICBdLAogICAgICAicmVzdWx0Um9vdCI6ICJzaGEyNTYtNDZkNTVkMDk5MTc4NjM2MDgxODA3MmYwNDNhNmRiMmUwYzJiMzUzNDU0NWJjMmZmMDgyYTIyODljMWZjOTJhOSIKICAgIH0sCiAgICAiYXV0aG9yaXphdGlvbiI6IHsKICAgICAgInZlcnNpb24iOiAxLAogICAgICAic3RhdGVSb290IjogInNoYTI1Ni02YWM0NDlmNjRhNzk2NTJlYTM4MWI1ZWE5MWQ5MTJhMzllYjA1N2U1MzU3MmEzZmY2Yzg3MjYwNTg0MWRmMmViIiwKICAgICAgInBvbGljeVJvb3QiOiAic2hhMjU2LWY4YTIyYTVmMWNjMzcwMGFmMTUwNTYzNDNiYTgzNzJjODA5MjdmZTVjNjE4YmQ2OWE5ZmZlYjQ2NjA4ZGYzMzYiLAogICAgICAicGxhblJvb3QiOiAic2hhMjU2LWU3ZGRhZTI5YjM4OWJjN2ZkYWU4ZDVhYjAzZTI3NjMyNDgzYjVlYjE0ZmUzNzJiZjY2ZTc1MjNjYWEyZWI5Y2UiLAogICAgICAicHJpbmNpcGFsIjogImJveDpyZWFkZXIiLAogICAgICAiYWN0aW9uIjogInF1ZXJ5IiwKICAgICAgImRlY2lzaW9uIjogImFsbG93IiwKICAgICAgImFsbG93ZWRIaXRzIjogWwogICAgICAgIHsKICAgICAgICAgICJvYmplY3RJZCI6ICJzaGEyNTYtNjI4NDc0Yzk5ODZkZmQ3ZGEzZDc4MzBkNjI4MWJiODMyYjQ3N2UxYTU4ODVjZjIxODkwNzJkZGFkMGE3MWQ3MCIsCiAgICAgICAgICAia2luZCI6ICJjaHVuayIKICAgICAgICB9CiAgICAgIF0sCiAgICAgICJkZW5pZWRIaXRzIjogW10sCiAgICAgICJhdXRob3JpemF0aW9uUm9vdCI6ICJzaGEyNTYtYzYzZDFiNGUwNDdlZTFlMWEyYWNiOTIyZTBmNDEzMzBhYjE0M2YzNGI1M2NmOTAwOTdiNDkyNzY2Mjg4NGM5YSIKICAgIH0sCiAgICAicmV0dXJuZWQiOiBbCiAgICAgIHsKICAgICAgICAib2JqZWN0SWQiOiAic2hhMjU2LTYyODQ3NGM5OTg2ZGZkN2RhM2Q3ODMwZDYyODFiYjgzMmI0NzdlMWE1ODg1Y2YyMTg5MDcyZGRhZDBhNzFkNzAiLAogICAgICAgICJzdGFydCI6IDAsCiAgICAgICAgImVuZCI6IDExMTUKICAgICAgfQogICAgXSwKICAgICJyZWNvcmREaWdlc3QiOiAic2hhMjU2LWJlNjQxNDQ3YTM2NGI1Mzc5ZDEzZjNiYzMwM2U1NzQ0NWNkNTkyMTRhMDVkZmVhYWRhMDdmZGI0Mzk5Njg1NGUiCiAgfQp9Cg=="}},"pin":{"sha256":"8dc7e2a8e41233ded5d29f2d3c56912f2aa41cc5aa47360a08ab9c4054f9efa1","stateRoot":"sha256-6ac449f64a79652ea381b5ea91d912a39eb057e53572a3ff6c872605841df2eb"},"image":"S05MT1Y1AAAFAAAAgAAAAEtOTE9TQjEAAQAAAAAAAABrJgAAAAAAAG8DAAAAAAAAxcedFvNywFj832LYX/kK9F9ZdzVghWGmNL++LpfqpDZqxEn2SnllLqOBteqR2RKjnrBX5TVyo/9shyYFhB3y68mvvuIEjWRav3nTqsJ7UXAhc+mBe5oW2qr0x0vWCxFbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABLU0VHAQEAAF0aAAAAAAAA2Hh8Les4nISkRJUhCQDnzHcL1/12ybl7AgxxinY20+uFpGVieXRlc1kExHNvdXJjZTogc2tpbGxzL2NvbmZsaWN0cy9TS0lMTC5tZApsb2NhdG9yOiBsaW5lcyAxLTMwCgojIFdoZW4gYSBwbGFubmVyIG1pc3NlcyBhIGNvbmZsaWN0CgpVc2UgaW52ZXJzZWVkZ2UgdG8gY2hlY2sgd2hldGhlciBhIHZlcnNpb24gbWF0Y2ggZXhjbHVkZXMgdGhlIHByb3Bvc2VkCnBhaXIgb2YgcGFja2FnZXMuIFJlcXVlc3QgYm90aCBwYWNrYWdlcyBleHBsaWNpdGx5LgoKYGBgdGV4dApQYWNrYWdlOiBpbnZlcnNlZWRnZQpWZXJzaW9uOiAzCkNvbmZsaWN0czogbGliZGVtbyAoID0gMS4wICkKClBhY2thZ2U6IGxpYmRlbW8KVmVyc2lvbjogMS4wCmBgYAoKVGhlIG1hdGNoIHJ1bGVzIG91dCBrZWVwaW5nIGJvdGggcGFja2FnZXMgdW5wYWNrZWQuIFRoZSBzYW1lIHBhaXIgbXVzdApzdGlsbCBjb25mbGljdCB3aXRoIGBDb25mbGljdHM6IGxpYmRlbW8gKD0gMS4wKWAuIElmIHRoZSBwYWRkZWQgZm9ybQpwYXNzZXMsIHRyYWNlIHRoZSBwYXJzZWQgdGFyZ2V0IGFuZCB2ZXJzaW9uIGJlZm9yZSBjaGFuZ2luZyB0aGUgc29sdmVyLgpTd2l0Y2ggb25seSB0aGUgdGFyZ2V0IHZlcnNpb24gdG8gYDEuMWAuIFRoaXMgcGFydGljdWxhciBjb25mbGljdCBubwpsb25nZXIgYXBwbGllcy4KClRvIHNlcGFyYXRlIGZpZWxkIGRpcmVjdGlvbiBmcm9tIHBhcnNpbmcsIHN1YnN0aXR1dGUgYERlcGVuZHNgIGZvcgpgQ29uZmxpY3RzYCBhbmQgcmVzdG9yZSB0aGUgdGFyZ2V0IHZlcnNpb24gdG8gYDEuMGAuIFRoZSBzYW1lIGVxdWFsaXR5Cm1hdGNoIG5vdyBzYXRpc2ZpZXMgYSByZXF1aXJlbWVudC4gUGFyc2luZyBlcnJvcnMgY2FuIHRoZXJlZm9yZSBwcm9kdWNlCmJvdGggYSBmYWxzZSBtaXNzaW5nIGRlcGVuZGVuY3kgYW5kIGEgbWlzc2VkIGNvbmZsaWN0LgoKRG8gbm90IGdlbmVyYWxpemUgdGhlIHVucGFja2luZyByZXN0cmljdGlvbiB0byBgQnJlYWtzYC4gVGhhdCBmaWVsZCBjYW4KcGVybWl0IGJvdGggcGFja2FnZXMgdG8gYmUgdW5wYWNrZWQgd2hpbGUgcHJldmVudGluZyBjb25maWd1cmF0aW9uIG9mCnRoZSBhZmZlY3RlZCBvbmUuIE5vIHJlbW92YWwgc3RyYXRlZ3kgZm9sbG93cyBmcm9tIHRoaXMgcGFpcndpc2UgdGVzdC4KW0RlYmlhbiBQb2xpY3kgwqc3LjRdKGh0dHBzOi8vd3d3LmRlYmlhbi5vcmcvZG9jL2RlYmlhbi1wb2xpY3kvY2gtcmVsYXRpb25zaGlwcy5odG1sI2NvbmZsaWN0aW5nLWJpbmFyeS1wYWNrYWdlcy1jb25mbGljdHMpYmlkeEdzaGEyNTYtMGFlMGZmY2JjZmM3MDU1Y2VhOTg2NWQ4ZGFmMTVjYjBmNWJkNTM1YjM2MzhmMjQxMTExMWYyM2FjOTQ2YzIwMmRraW5kZWNodW5rZG1ldGGjZ2xvY2F0b3JqbGluZXMgMS0zMGRwYXRoeBlza2lsbHMvY29uZmxpY3RzL1NLSUxMLm1kZXNjb3BlZnNraWxsc6RlYnl0ZXNZBNdzb3VyY2U6IHNraWxscy9hbHRlcm5hdGl2ZXMvU0tJTEwubWQKbG9jYXRvcjogbGluZXMgMS0yOAoKIyBGYWxsYmFja3MgYW5kIG1hbmRhdG9yeSBkZXBlbmRlbmN5IGdyb3VwcwoKVXNlIGJyYW5jaGNob2ljZSB0byBkaWFnbm9zZSBhIHJlc29sdmVyIHRoYXQgYWJhbmRvbnMgYSB2YWxpZCBmYWxsYmFjawpvciBza2lwcyBhIHJlcXVpcmVkIHBhY2thZ2UgYWZ0ZXIgYSBzdWNjZXNzZnVsIG1hdGNoLgoKYGBgdGV4dApQYWNrYWdlOiBicmFuY2hjaG9pY2UKVmVyc2lvbjogMQpEZXBlbmRzOiBlbmdpbmUtYSAoPj0gMikgfCBlbmdpbmUtYiwgc2hhcmVkLWRhdGEKYGBgCgpUaGUgZmlyc3QgZ3JvdXAgbmVlZHMgZWl0aGVyIGEgcXVhbGlmeWluZyBgZW5naW5lLWFgIG9yIGFueSBgZW5naW5lLWJgLgpUaGUgc2Vjb25kIGdyb3VwIGFsd2F5cyBuZWVkcyBgc2hhcmVkLWRhdGFgLiBBc3N1bWUgbm8gdmlydHVhbCBwcm92aWRlcnMKYW5kIG5vIGZ1cnRoZXIgZGVwZW5kZW5jaWVzIG9yIGNvbmZsaWN0cy4KCnwgQXZhaWxhYmxlIGNhbmRpZGF0ZXMgfCBFeHBlY3RlZCB8CnwgLS0tIHwgLS0tIHwKfCBgZW5naW5lLWFgIDEsIGBlbmdpbmUtYmAgMSwgYHNoYXJlZC1kYXRhYCAxIHwgUGFzcyB0aHJvdWdoIHRoZSBmYWxsYmFjay4gfAp8IGBlbmdpbmUtYWAgMSwgYHNoYXJlZC1kYXRhYCAxIHwgRmFpbCB0aGUgZmlyc3QgZ3JvdXAuIHwKfCBgZW5naW5lLWFgIDIsIGBlbmdpbmUtYmAgMSB8IEZhaWwgdGhlIHNlY29uZCBncm91cC4gfAp8IGBlbmdpbmUtYWAgMiwgYHNoYXJlZC1kYXRhYCAxIHwgUGFzcyB0aHJvdWdoIHRoZSBmaXJzdCBicmFuY2guIHwKClRyYWNlIHRoZSBjYW5kaWRhdGUgdmVyZGljdHMgaW5zaWRlIGVhY2ggZ3JvdXAsIHRoZW4gY29tYmluZSB0aGUgZ3JvdXAKdmVyZGljdHMuIFRoaXMgbWFrZXMgYSBtaXNwbGFjZWQgZWFybHkgcmV0dXJuIHZpc2libGUuIFJldmVyc2luZyB0aGUKYWx0ZXJuYXRpdmVzIHByZXNlcnZlcyBzYXRpc2ZpYWJpbGl0eSBoZXJlIGJ1dCBtYXkgY2hhbmdlIHByZWZlcmVuY2UuClRoZXNlIGNhc2VzIGNvdmVyIGJpbmFyeSBgRGVwZW5kc2AuIFNvdXJjZSBhdXRvYnVpbGRlcnMgaGF2ZSBzcGVjaWFsCnJ1bGVzIGZvciBhbHRlcm5hdGl2ZXMuIFtEZWJpYW4gUG9saWN5IMKnNy4xXShodHRwczovL3d3dy5kZWJpYW4ub3JnL2RvYy9kZWJpYW4tcG9saWN5L2NoLXJlbGF0aW9uc2hpcHMuaHRtbCNzeW50YXgtb2YtcmVsYXRpb25zaGlwLWZpZWxkcyliaWR4R3NoYTI1Ni01NTYxMDQxMzdlZDM4NmNjYzEwYzdmY2I2Mjc2NWIxODI0OGFiOGI0MmE2YmUwNmVjMDViN2NkZTM5MWIyYzQ2ZGtpbmRlY2h1bmtkbWV0YaNnbG9jYXRvcmpsaW5lcyAxLTI4ZHBhdGh4HHNraWxscy9hbHRlcm5hdGl2ZXMvU0tJTEwubWRlc2NvcGVmc2tpbGxzpGVieXRlc1kEW3NvdXJjZTogc2tpbGxzL3Byb3ZpZGVzL1NLSUxMLm1kCmxvY2F0b3I6IGxpbmVzIDEtMjkKCiMgVmVyc2lvbmVkIHZpcnR1YWwgcGFja2FnZXMKClVzZSB2aXJ0dWFsb2ZmZXIgd2hlbiB0aGUgdmVyc2lvbiBwcmludGVkIGJlc2lkZSBhIHByb3ZpZGVyIGxvb2tzCm5ldyBlbm91Z2ggYnV0IGEgZGVwZW5kZW5jeSBvbiBpdHMgYWR2ZXJ0aXNlZCBmZWF0dXJlIGZhaWxzLgoKYGBgdGV4dApQYWNrYWdlOiB2aXJ0dWFsb2ZmZXIKVmVyc2lvbjogOQpQcm92aWRlczogcmVuZGVyLWFwaSAoPSAyKQoKUGFja2FnZTogcHJldmlldwpWZXJzaW9uOiAxCkRlcGVuZHM6IHJlbmRlci1hcGkgKD49IDMpCmBgYAoKQXNzdW1lIHRoZXJlIGlzIG5vIGNvbmNyZXRlIHBhY2thZ2UgbmFtZWQgYHJlbmRlci1hcGlgIGFuZCBubyBzZWNvbmQKcHJvdmlkZXIuIFRoZSBkZXBlbmRlbmN5IGZhaWxzLiBUaGUgY29tcGFyaXNvbiBpcyBiZXR3ZWVuIHRoZSBhZHZlcnRpc2VkCnZlcnNpb24gYDJgIGFuZCB0aGUgcmVxdWVzdGVkIG1pbmltdW0gYDNgLiBUaGUgcHJvdmlkZXIncyBvd24gdmVyc2lvbgpgOWAgYXBwbGllcyB0byBkZXBlbmRlbmNpZXMgb24gaXRzIGNvbmNyZXRlIG5hbWUuCgpDaGFuZ2UgdGhlIG9mZmVyIHRvIGByZW5kZXItYXBpICggPSAzIClgIGFuZCB0aGUgZGVwZW5kZW5jeSBzdWNjZWVkcy4KUmVtb3ZlIHRoZSB2ZXJzaW9uIGZyb20gdGhlIG9mZmVyIGFuZCBpdCBmYWlscyBhZ2Fpbi4gVGhhdCBiYXJlIG9mZmVyCndvdWxkIHN0aWxsIHNhdGlzZnkgYW4gdW52ZXJzaW9uZWQgYERlcGVuZHM6IHJlbmRlci1hcGlgLgoKS2VlcCB0aGUgb3BlcmF0b3IgcnVsZXMgc2VwYXJhdGUuIEEgdmVyc2lvbmVkIG9mZmVyIHVzZXMgYD1gIGV2ZW4gd2hlbgp0aGUgY29uc3VtZXIgc3BlY2lmaWVzIGEgcmFuZ2UuIFRyZWF0IGBQcm92aWRlczogcmVuZGVyLWFwaSAoPj0gMylgCmFzIGludmFsaWQgaW5wdXQuIFRoaXMgZXhhbXBsZSBhc3N1bWVzIGEgc2luZ2xlIGFyY2hpdGVjdHVyZS4KW0RlYmlhbiBQb2xpY3kgwqc3LjVdKGh0dHBzOi8vd3d3LmRlYmlhbi5vcmcvZG9jL2RlYmlhbi1wb2xpY3kvY2gtcmVsYXRpb25zaGlwcy5odG1sI3ZpcnR1YWwtcGFja2FnZXMtcHJvdmlkZXMpYmlkeEdzaGEyNTYtNjI4NDc0Yzk5ODZkZmQ3ZGEzZDc4MzBkNjI4MWJiODMyYjQ3N2UxYTU4ODVjZjIxODkwNzJkZGFkMGE3MWQ3MGRraW5kZWNodW5rZG1ldGGjZ2xvY2F0b3JqbGluZXMgMS0yOWRwYXRoeBhza2lsbHMvcHJvdmlkZXMvU0tJTEwubWRlc2NvcGVmc2tpbGxzpGVieXRlc1kEfnNvdXJjZTogc2tpbGxzL3ZlcnNpb25vcmRlci9TS0lMTC5tZApsb2NhdG9yOiBsaW5lcyAxLTI1CgojIERlYmlhbiB2ZXJzaW9uIGNvbXBhcmlzb25zIGF0IHJlbGVhc2UgYm91bmRhcmllcwoKVXNlIHZlcnNpb25yYWNlIHRvIGlzb2xhdGUgYSBtaXN0YWtlbiB2ZXJzaW9uIHNvcnQgZnJvbSBhIG1pc3NpbmcKcGFja2FnZS4gV2l0aCB0aGUgcmVxdWlyZW1lbnQgYmVsb3csIGV2YWx1YXRlIG9uZSBjYW5kaWRhdGUgYXQgYSB0aW1lLgoKYGBgdGV4dApEZXBlbmRzOiB2ZXJzaW9ucmFjZSAoPj0gMi4wLTEpCmBgYAoKfCBDYW5kaWRhdGUgfCBTYXRpc2ZpZXMgfCBGaXJzdCBkZWNpZGluZyBjb21wb25lbnQgfAp8IC0tLSB8IC0tLSB8IC0tLSB8CnwgYDIuMH5yYzEtOTlgIHwgTm8gfCBUaGUgdGlsZGUgc29ydHMgYmVmb3JlIHRoZSBlbmQgb2YgYDIuMGAuIHwKfCBgMi4wYCB8IE5vIHwgQW4gYWJzZW50IHJldmlzaW9uIGNvbXBhcmVzIGFzIHplcm8uIHwKfCBgMi4wLTFgIHwgWWVzIHwgRXF1YWxpdHkgbWVldHMgdGhlIGluY2x1c2l2ZSBib3VuZC4gfAp8IGAyLjAtMTBgIHwgWWVzIHwgVGhlIHJldmlzaW9uIGlzIG51bWVyaWNhbGx5IGdyZWF0ZXIgdGhhbiBvbmUuIHwKfCBgMToxLjAtMWAgfCBZZXMgfCBFcG9jaCBvbmUgb3V0cmFua3MgdGhlIGltcGxpY2l0IGVwb2NoIHplcm8uIHwKClRvIGNhdGNoIGxleGljYWwgb3JkZXJpbmcgb2YgZGlnaXQgcnVucywgcmFpc2UgdGhlIG1pbmltdW0gdG8KYDIuMC05YC4gVGhlIGNhbmRpZGF0ZSBgMi4wLTEwYCBzdGlsbCBwYXNzZXMsIHdoaWxlIGAyLjAtMWAgbm93IGZhaWxzLgpUbyBjaGVjayBzdHJpY3RuZXNzLCB1c2UgYCg+PiAyLjAtMSlgIGFuZCBlbnN1cmUgZXF1YWxpdHkgZmFpbHMuCgpSZWNvcmQgdGhlIGZpcnN0IGRpZmZlcmVuY2UgaW4gZXBvY2gsIHVwc3RyZWFtIHZlcnNpb24gb3IgRGViaWFuIHJldmlzaW9uLgpUaGlzIHRlc3Qgb25seSBjaGVja3MgY29tcGFyaXNvbi4gSXQgZG9lcyBub3Qgc2VsZWN0IGEgcHJlZmVycmVkIHJlcG9zaXRvcnkKb3IgZGVjaWRlIGFuIHVwZ3JhZGUgcG9saWN5LiBbRGViaWFuIFBvbGljeSDCpzUuNi4xMl0oaHR0cHM6Ly93d3cuZGViaWFuLm9yZy9kb2MvZGViaWFuLXBvbGljeS9jaC1jb250cm9sZmllbGRzLmh0bWwjdmVyc2lvbiliaWR4R3NoYTI1Ni03Mzg1YTFlNDhkYWZhOWQwNmM0MTJiZGNmZWU4YWIyNTM5NTAzNzY4Mzg3ODk3YWIyYjczMDc2MWI5NjFlYjExZGtpbmRlY2h1bmtkbWV0YaNnbG9jYXRvcmpsaW5lcyAxLTI1ZHBhdGh4HHNraWxscy92ZXJzaW9ub3JkZXIvU0tJTEwubWRlc2NvcGVmc2tpbGxzpGVieXRlc1kEo3NvdXJjZTogc2tpbGxzL3BhZGRpbmcvU0tJTEwubWQKbG9jYXRvcjogbGluZXMgMS0yOQoKIyBFeGFjdCBkZXBlbmRlbmNpZXMgd2l0aCBleHRyYSB3aGl0ZXNwYWNlCgpVc2Ugc3BhY2VwaW4gd2hlbiBhIGRlcGVuZGVuY3kgZGlzYXBwZWFycyBhZnRlciBhIGZvcm1hdHRpbmcgY2hhbmdlLgpUaGUgb25seSBjYW5kaWRhdGUgaXMgYGxpYmRlbW9gIHZlcnNpb24gYDEuMGAuIFRoZXNlIGFyZSBzeW50aGV0aWMgYmluYXJ5CnBhY2thZ2UgcmVjb3Jkcy4KCmBgYHRleHQKUGFja2FnZTogc3BhY2VwaW4KVmVyc2lvbjogMS4wCkRlcGVuZHM6IGxpYmRlbW8gKCA9IDEuMCApCgpQYWNrYWdlOiBsaWJkZW1vClZlcnNpb246IDEuMApgYGAKCkJvdGggcmVjb3JkcyBiZWxvbmcgaW4gdGhlIGRlcGVuZGVuY3kgY2xvc3VyZS4gQ2hhbmdlIG9ubHkgdGhlIGNvbnN0cmFpbnQKdG8gYCg9IDEuMClgLCBgKCA9IDEuMClgIG9yIGAoPSAxLjAgKWAuIEVhY2ggc3BlbGxpbmcgbXVzdCBwcm9kdWNlIHRoZQpzYW1lIHBhY2thZ2UgbmFtZSwgZXF1YWxpdHkgb3BlcmF0b3IgYW5kIHZlcnNpb24uIEEgaG9yaXpvbnRhbCB0YWIgaW4KcGxhY2Ugb2YgZWl0aGVyIHBhZGRpbmcgc3BhY2Ugc2hvdWxkIGFsc28gcHJlc2VydmUgdGhlIG1hdGNoLgoKSWYgb25seSBsZWFkaW5nIHBhZGRpbmcgZmFpbHMsIGluc3BlY3Qgd2hldGhlciB0aGUgcGFyc2VyIGluY2x1ZGVzIHRoZQpwYXJlbnRoZXNpemVkIGNsYXVzZSBpbiB0aGUgcGFja2FnZSBuYW1lLiBJZiBvbmx5IHRyYWlsaW5nIHBhZGRpbmcgZmFpbHMsCmNoZWNrIHRoZSBjYXB0dXJlZCB2ZXJzaW9uIGZvciBhIGZpbmFsIGJsYW5rLiBBcyBhIGNvbnRyb2wsIGAoPSAxLjEpYAptdXN0IHJlbWFpbiB1bnNhdGlzZmllZC4gQSBwYXJzZXIgdGhhdCBzaWxlbnRseSBkcm9wcyB0aGUgY29uc3RyYWludAp3b3VsZCBwYXNzIGV2ZXJ5IHBvc2l0aXZlIGNhc2UuCgpUaGlzIGNoZWNrcyBhIHNpbmdsZSByZWxhdGlvbnNoaXAsIGluZGVwZW5kZW50IG9mIHBhY2thZ2UgY29uZmlndXJhdGlvbgpvcmRlci4gS2VlcCB0aGUgdmVyc2lvbiB0b2tlbiBpdHNlbGYgaW50YWN0LiBbRGViaWFuIFBvbGljeSDCpzcuMV0oaHR0cHM6Ly93d3cuZGViaWFuLm9yZy9kb2MvZGViaWFuLXBvbGljeS9jaC1yZWxhdGlvbnNoaXBzLmh0bWwjc3ludGF4LW9mLXJlbGF0aW9uc2hpcC1maWVsZHMpYmlkeEdzaGEyNTYtZTYyMGRmNzE0ZDBlMjE2ZTkzZGIzMjc1MTlhMzBhMTNiYjAwZjJjY2ZiZTEyZDhjNmRkZGQ3NDEzN2ZjOWQ5MWRraW5kZWNodW5rZG1ldGGjZ2xvY2F0b3JqbGluZXMgMS0yOWRwYXRod3NraWxscy9wYWRkaW5nL1NLSUxMLm1kZXNjb3BlZnNraWxsc0tTRUcCAQAAngoAAAAAAAAwVNBNetwN+5Hv/3ExRrN6leG57EAM/WqNXkdbqOqwvoWqZWFjdG9yaWtub2xvLWJveGxhY3RvckNvdW50ZXIBYmlkeEdzaGEyNTYtMjFhYTFmZmMzMDJmNWIxOTMyNmE0YjJkNmYwMDkwYWFmNWM1ZjEwOWZlMzllNjkxNzFjOTJkNDNmZTA5NTg4MmRraW5kbGRvY3VtZW50LnB1dGdwYXJlbnRzgGdwYXlsb2FkeEdzaGEyNTYtMGFlMGZmY2JjZmM3MDU1Y2VhOTg2NWQ4ZGFmMTVjYjBmNWJkNTM1YjM2MzhmMjQxMTExMWYyM2FjOTQ2YzIwMmpwcm92ZW5hbmNloWhvYmplY3RJZHhHc2hhMjU2LTBhZTBmZmNiY2ZjNzA1NWNlYTk4NjVkOGRhZjE1Y2IwZjViZDUzNWIzNjM4ZjI0MTExMTFmMjNhYzk0NmMyMDJmdGFyZ2V0eEdzaGEyNTYtMGFlMGZmY2JjZmM3MDU1Y2VhOTg2NWQ4ZGFmMTVjYjBmNWJkNTM1YjM2MzhmMjQxMTExMWYyM2FjOTQ2YzIwMm10cmFuc2FjdGlvbklkeEdzaGEyNTYtNTM0YWRhZDYwMzllMjRkNmFhMTkwY2E3Nzg5NzllZDkwY2IzZDU2ZjhkMDFkZDUyM2EzMzQ3NGU0ZjExYTU1YWd2ZXJzaW9uAaplYWN0b3Jpa25vbG8tYm94bGFjdG9yQ291bnRlcgViaWR4R3NoYTI1Ni0yNDRhZjZiNWUyNjM2ODM0MjhiOTgyNzZkNjAxNGExNDg4N2JjNjMyYmY3MGE4NjczZThjNWI5NzI1MWRhMDk0ZGtpbmRsZG9jdW1lbnQucHV0Z3BhcmVudHOBeEdzaGEyNTYtNTM0YWRhZDYwMzllMjRkNmFhMTkwY2E3Nzg5NzllZDkwY2IzZDU2ZjhkMDFkZDUyM2EzMzQ3NGU0ZjExYTU1YWdwYXlsb2FkeEdzaGEyNTYtZTYyMGRmNzE0ZDBlMjE2ZTkzZGIzMjc1MTlhMzBhMTNiYjAwZjJjY2ZiZTEyZDhjNmRkZGQ3NDEzN2ZjOWQ5MWpwcm92ZW5hbmNloWhvYmplY3RJZHhHc2hhMjU2LWU2MjBkZjcxNGQwZTIxNmU5M2RiMzI3NTE5YTMwYTEzYmIwMGYyY2NmYmUxMmQ4YzZkZGRkNzQxMzdmYzlkOTFmdGFyZ2V0eEdzaGEyNTYtZTYyMGRmNzE0ZDBlMjE2ZTkzZGIzMjc1MTlhMzBhMTNiYjAwZjJjY2ZiZTEyZDhjNmRkZGQ3NDEzN2ZjOWQ5MW10cmFuc2FjdGlvbklkeEdzaGEyNTYtNTM0YWRhZDYwMzllMjRkNmFhMTkwY2E3Nzg5NzllZDkwY2IzZDU2ZjhkMDFkZDUyM2EzMzQ3NGU0ZjExYTU1YWd2ZXJzaW9uAaplYWN0b3Jpa25vbG8tYm94bGFjdG9yQ291bnRlcgRiaWR4R3NoYTI1Ni02NWFkNTA1MzEzMzA5ZWE1MDY4Y2EwNWFhZWIxODY3Zjk4ZmU2ZGM4MzI1Y2QxNjFkMWFlYWJkMzU1YjAxNWE0ZGtpbmRsZG9jdW1lbnQucHV0Z3BhcmVudHOBeEdzaGEyNTYtNTM0YWRhZDYwMzllMjRkNmFhMTkwY2E3Nzg5NzllZDkwY2IzZDU2ZjhkMDFkZDUyM2EzMzQ3NGU0ZjExYTU1YWdwYXlsb2FkeEdzaGEyNTYtNzM4NWExZTQ4ZGFmYTlkMDZjNDEyYmRjZmVlOGFiMjUzOTUwMzc2ODM4Nzg5N2FiMmI3MzA3NjFiOTYxZWIxMWpwcm92ZW5hbmNloWhvYmplY3RJZHhHc2hhMjU2LTczODVhMWU0OGRhZmE5ZDA2YzQxMmJkY2ZlZThhYjI1Mzk1MDM3NjgzODc4OTdhYjJiNzMwNzYxYjk2MWViMTFmdGFyZ2V0eEdzaGEyNTYtNzM4NWExZTQ4ZGFmYTlkMDZjNDEyYmRjZmVlOGFiMjUzOTUwMzc2ODM4Nzg5N2FiMmI3MzA3NjFiOTYxZWIxMW10cmFuc2FjdGlvbklkeEdzaGEyNTYtNTM0YWRhZDYwMzllMjRkNmFhMTkwY2E3Nzg5NzllZDkwY2IzZDU2ZjhkMDFkZDUyM2EzMzQ3NGU0ZjExYTU1YWd2ZXJzaW9uAaplYWN0b3Jpa25vbG8tYm94bGFjdG9yQ291bnRlcgJiaWR4R3NoYTI1Ni03M2YxMGZlODJhNTUxYmYyZGRlOWY5NGQzMDgzOTg3ZDcxZDQ5NzkwOTZhM2MxNzAyODAyZjBmZjdiODk4YTcxZGtpbmRsZG9jdW1lbnQucHV0Z3BhcmVudHOBeEdzaGEyNTYtNTM0YWRhZDYwMzllMjRkNmFhMTkwY2E3Nzg5NzllZDkwY2IzZDU2ZjhkMDFkZDUyM2EzMzQ3NGU0ZjExYTU1YWdwYXlsb2FkeEdzaGEyNTYtNTU2MTA0MTM3ZWQzODZjY2MxMGM3ZmNiNjI3NjViMTgyNDhhYjhiNDJhNmJlMDZlYzA1YjdjZGUzOTFiMmM0Nmpwcm92ZW5hbmNloWhvYmplY3RJZHhHc2hhMjU2LTU1NjEwNDEzN2VkMzg2Y2NjMTBjN2ZjYjYyNzY1YjE4MjQ4YWI4YjQyYTZiZTA2ZWMwNWI3Y2RlMzkxYjJjNDZmdGFyZ2V0eEdzaGEyNTYtNTU2MTA0MTM3ZWQzODZjY2MxMGM3ZmNiNjI3NjViMTgyNDhhYjhiNDJhNmJlMDZlYzA1YjdjZGUzOTFiMmM0Nm10cmFuc2FjdGlvbklkeEdzaGEyNTYtNTM0YWRhZDYwMzllMjRkNmFhMTkwY2E3Nzg5NzllZDkwY2IzZDU2ZjhkMDFkZDUyM2EzMzQ3NGU0ZjExYTU1YWd2ZXJzaW9uAaplYWN0b3Jpa25vbG8tYm94bGFjdG9yQ291bnRlcgNiaWR4R3NoYTI1Ni05Nzc4YTFhYjFhYzk4ZDk4MzM1Y2YxZDI2MjRkNmQ4MGM2MTZhZmE4NTExMDgyMjMzNWUxMTg2ZDBhZjNiMjZhZGtpbmRsZG9jdW1lbnQucHV0Z3BhcmVudHOBeEdzaGEyNTYtNTM0YWRhZDYwMzllMjRkNmFhMTkwY2E3Nzg5NzllZDkwY2IzZDU2ZjhkMDFkZDUyM2EzMzQ3NGU0ZjExYTU1YWdwYXlsb2FkeEdzaGEyNTYtNjI4NDc0Yzk5ODZkZmQ3ZGEzZDc4MzBkNjI4MWJiODMyYjQ3N2UxYTU4ODVjZjIxODkwNzJkZGFkMGE3MWQ3MGpwcm92ZW5hbmNloWhvYmplY3RJZHhHc2hhMjU2LTYyODQ3NGM5OTg2ZGZkN2RhM2Q3ODMwZDYyODFiYjgzMmI0NzdlMWE1ODg1Y2YyMTg5MDcyZGRhZDBhNzFkNzBmdGFyZ2V0eEdzaGEyNTYtNjI4NDc0Yzk5ODZkZmQ3ZGEzZDc4MzBkNjI4MWJiODMyYjQ3N2UxYTU4ODVjZjIxODkwNzJkZGFkMGE3MWQ3MG10cmFuc2FjdGlvbklkeEdzaGEyNTYtNTM0YWRhZDYwMzllMjRkNmFhMTkwY2E3Nzg5NzllZDkwY2IzZDU2ZjhkMDFkZDUyM2EzMzQ3NGU0ZjExYTU1YWd2ZXJzaW9uAUtTRUcDAQAAPwMAAAAAAAA55/wEyyTh34SrV7XXLttt6BEPlpURn90xxSAAkD4mLq1lYWN0b3Jpa25vbG8tYm94aWV2ZW50Um9vdHhHc2hhMjU2LWFkODZlMGVjMzkwMTIyZmY5NjdiOGRiOWI4YzNkNWY4ZDJjNmEzZmYzYzljMWFiMGQ1ZWUzOTNlNjg0ZWNiMGVyZXZlbnRTZWdtZW50RGlnZXN0eEdzaGEyNTYtMzA1NGQwNGQ3YWRjMGRmYjkxZWZmZjcxMzE0NmIzN2E5NWUxYjllYzQwMGNmZDZhOGQ1ZTQ3NWJhOGVhYjBiZWpvYmplY3RSb290eEdzaGEyNTYtZWU3ODZjYzM5NjU5ZTJlM2JmMjA0MDAwY2M4MTE2OWQxM2NjYjk4OGE4YTkwYmM1MDRmNDViZDdmOWI3ZTE2N3NvYmplY3RTZWdtZW50RGlnZXN0eEdzaGEyNTYtZDg3ODdjMmRlYjM4OWM4NGE0NDQ5NTIxMDkwMGU3Y2M3NzBiZDdmZDc2YzliOTdiMDIwYzcxOGE3NjM2ZDNlYmdwYXJlbnRzgGpwb2xpY3lSb290eEdzaGEyNTYtZjhhMjJhNWYxY2MzNzAwYWYxNTA1NjM0M2JhODM3MmM4MDkyN2ZlNWM2MThiZDY5YTlmZmViNDY2MDhkZjMzNm9ydW50aW1lQ29udHJhY3R4R3NoYTI1Ni0yMWMxNGNiZjkxMzliN2NiMzE4NmU5MDgxNjY4NjY4YTdkYWI3NjJmNDkwYTExYzRhODZiZWQ1YzBlYWQyY2E4anNjaGVtYVJvb3R4R3NoYTI1Ni1iYWJhZjY0YzFjMGU2NzM0MTE1MDRiOWQwMTVmNjJlNzIzYjkwNTgwMzViN2Q1ZTU2NzhiYmIzMDE2M2E1ZTg2aHNlcXVlbmNlAW90cmFuc2FjdGlvblJvb3R4R3NoYTI1Ni1iZTAyZjFhMGU4YTAyNDQ2MWYwMzI2N2M4MGRkOTNhOTE3MDhjY2U0YTY3NzkyNzZjODM1ZGVmM2MzYTc4YzczZ3ZlcnNpb24BZXZpZXdzoWdsZXhpY2FseEdzaGEyNTYtZjVlZjkyYzJkMjkzNDliNDQ3Y2Y4YWNmNDVkMWNhNGMzYTg2ZDFkMTk5Y2YyYjUxYmQyY2Y4Y2YxZTU1NzQ2Mw==","sample":{"format":"debrel-results-v1","results":[{"id":"WS01","match":"yes","decision":"met"},{"id":"WS04","match":"no","decision":"unmet"},{"id":"WS06","match":"no","decision":"unmet"},{"id":"NEG02","match":"yes","decision":"clear"},{"id":"VER02","match":"yes","decision":"unmet"}]}};
+// SPDX-License-Identifier: Apache-2.0
+// Shared by the command line and the offline view. No filesystem or network access.
+const note = {WS:'padding', NEG:'conflicts', ALT:'alternatives', VER:'versionorder', VIR:'provides'};
+const pairs = [
+  ['WS01','WS04','spacing'], ['WS02','WS03','padding placement'],
+  ['WS04','WS05','spaces versus tabs'], ['WS04','WS06','required version'],
+  ['WS04','WS07','dependency field'], ['WS07','WS08','version operator'],
+  ['NEG01','NEG02','spacing'], ['NEG02','NEG03','excluded version'],
+  ['WS04','NEG02','field direction'], ['WS06','NEG03','field direction'],
+  ['NEG04','NEG05','strictness'], ['ALT01','ALT02','final group'],
+  ['ALT03','ALT04','second alternative'], ['VER01','VER02','release boundary'],
+  ['VER03','VER04','epoch comparison'], ['VER05','VER06','revision comparison'],
+  ['VIR01','VIR02','minimum offered version'], ['VIR01','VIR04','provider declaration'],
+  ['VIR03','VIR04','version requirement'], ['VIR05','VIR06','provider declaration'],
+  ['MA01','MA02','Multi-Arch flag'], ['MA02','MA03','architecture qualifier']
+];
+function requireValue(condition, message) {
+  if (!condition) throw new Error(message);
+}
+function fields(x, keys) {
+  return x !== null && typeof x === 'object' && !Array.isArray(x)
+    && Object.keys(x).length === keys.length && keys.every(k => Object.hasOwn(x,k));
+}
+function decide(field, match) {
+  const negative = field === 'Conflicts' || field === 'Breaks';
+  if (negative) return match === 'yes' ? 'triggered' : 'clear';
+  return match === 'yes' ? 'met' : 'unmet';
+}
+
+function readOracle(fixtures, oracleText) {
+  const lines = oracleText.trimEnd().split(/\r?\n/);
+  const n = fixtures.cases.length;
+  requireValue(lines.length === n+3 && lines[0].endsWith('host/build '+fixtures.architecture)
+    && lines[1] === 'id | fixture | field | expression | match | field decision'
+    && lines.at(-1) === 'PASS '+n+' field decisions', 'Incomplete reference table');
+  const byId = new Map();
+  for (const [i,[id,fixture,field,expr,decision]] of fixtures.cases.entries()) {
+    // Match the JSON-encoded expression exactly. Its alternatives can contain " | ".
+    const prefix = [id, fixture, field, JSON.stringify(expr), ''].join(' | ');
+    const line = lines[i+2];
+    requireValue(!byId.has(id) && line.startsWith(prefix) && Object.hasOwn(fixtures.fixtures,fixture),
+      'Fixture and reference disagree at '+id);
+    const [match,verdict,...extra] = line.slice(prefix.length).split(' | ');
+    requireValue(!extra.length && ['yes','no','unknown'].includes(match)
+      && verdict === decision && decision === decide(field,match), 'Invalid reference at '+id);
+    const topic = note[id.replace(/[0-9]+$/, '')] ?? null;
+    byId.set(id, {id,fixture,field,expr,match,decision,topic});
+  }
+  return {byId,fixtures};
+}
+
+function compare(reference, entry) {
+  const {byId,fixtures} = reference;
+  requireValue(fields(entry,['format','results']) && entry.format === 'debrel-results-v1'
+    && Array.isArray(entry.results) && entry.results.length > 0,
+    'Expected debrel-results-v1 with a nonempty results array.');
+  const rows = new Map();
+  for (const [i,row] of entry.results.entries()) {
+    const label = 'Row '+(i+1);
+    requireValue(fields(row,['id','match','decision']),label+' needs only id, match and decision.');
+    requireValue(byId.has(row.id),label+' has an unknown case ID.');
+    requireValue(!rows.has(row.id),label+' repeats a case ID.');
+    requireValue(['yes','no','unknown'].includes(row.match),label+' has an invalid match.');
+    requireValue(['met','unmet','triggered','clear'].includes(row.decision),label+' has an invalid decision.');
+    rows.set(row.id,row);
+  }
+  const failures = [];
+  const omitted = [];
+  const input = r => ({id:r.id,field:r.field,expression:r.expr,packages:fixtures.fixtures[r.fixture]});
+  for (const [id,expected] of byId) {
+    if (!rows.has(id)) { omitted.push(id); continue; }
+    const observed = rows.get(id);
+    const matchDiff = observed.match !== expected.match;
+    const decisionDiff = observed.decision !== expected.decision;
+    if (!(matchDiff || decisionDiff)) continue;
+    const givenMatch = decide(expected.field,observed.match);
+    const policyDiff = givenMatch !== observed.decision;
+    const controls = pairs.filter(([a,b]) => id === a || id === b).map(([a,b,change]) => {
+      const other = byId.get(a === id ? b : a);
+      return {change, input:input(other), expected:{match:other.match,decision:other.decision},
+        observed:rows.get(other.id) ?? null};
+    });
+    failures.push({id,matchDiff,decisionDiff,policyDiff,givenMatch,topic:expected.topic,
+      input:input(expected),expected:{match:expected.match,decision:expected.decision},observed,controls});
+  }
+  return {checked:rows.size,missing:omitted.length,omitted,failures};
+}
+
+// SPDX-License-Identifier: Apache-2.0
+const ref = readOracle(data.fixtures,data.oracle);
+const el = id => document.getElementById(id);
+function node(tag, text) {
+  const n = document.createElement(tag);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function save(filename, bytes, type) {
+  const a = node('a');
+  a.download = filename;
+  a.href = URL.createObjectURL(new Blob([bytes],{type}));
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href),30000);
+}
+function download(label,filename,encoded) {
+  const button = node('button',label);
+  button.onclick = () => save(filename,Uint8Array.from(atob(encoded), c => c.charCodeAt(0)),
+    filename.endsWith('.json') ? 'application/json' : 'application/octet-stream');
+  return button;
+}
+const pretty = x => JSON.stringify(x,null,2);
+const pair = value => value.match+' / '+value.decision;
+function caseCard(f) {
+  const item = node('article');
+  item.className = 'failure';
+  const header = node('header');
+  const reason = f.matchDiff ? (f.policyDiff ? 'Match and field rule' : 'Match') : 'Field rule';
+  header.append(node('code',f.id),node('strong',reason));
+  item.append(header,node('pre',f.input.field+': '+f.input.expression+
+    '\nReference   '+pair(f.expected)+'\nSubmitted   '+pair(f.observed)));
+  if (f.matchDiff) item.append(node('p','The raw match differs. Check the relation and available packages.'));
+  item.append(node('p',f.policyDiff
+    ? 'For your match of “'+f.observed.match+'”, the field rule would give “'+f.givenMatch+'”.'
+    : 'Your field decision follows from your match. Check matching first.'));
+  const how = node('details');
+  how.append(node('summary','Reproduce and compare nearby cases'),node('pre',pretty(f.input)));
+  for (const c of f.controls) {
+    how.append(node('p',c.input.id+' · Compare '+c.change+'.'),
+      node('pre',c.input.field+': '+c.input.expression+'\nReference   '+pair(c.expected)+
+      '\nSubmitted   '+(c.observed ? pair(c.observed) : 'unchecked')+
+      (JSON.stringify(c.input.packages) === JSON.stringify(f.input.packages)
+        ? '\nSame package records' : '\n'+pretty(c.input.packages))));
+  }
+  item.append(how);
+  const note = data.notes[f.topic];
+  if (!note) {
+    item.append(node('p','Supplemental architecture case. No Knolo receipt is attached.'));
+    return item;
+  }
+  const trace = node('details');
+  trace.append(node('summary','Inspect the related Knolo note and receipt'),
+    node('p','The receipt records retrieval of the note. The field verdict comes from the separate Debian reference.'),
+    node('pre',note.excerpt),
+    node('pre','Receipt  '+note.id+'\nBundle   '+note.digest+'\nImage    '+data.pin.sha256+
+      '\nState    '+data.pin.stateRoot),
+    download('Receipt JSON',f.topic+'.receipt.json',note.receipt),
+    download('Knowledge image','skills.v5',data.image),
+    node('pre','knolo receipt verify '+f.topic+'.receipt.json --pack skills.v5\n'+
+      'knolo receipt cite '+f.topic+'.receipt.json --pack skills.v5'));
+  item.append(trace);
+  return item;
+}
+function resetView(message) {
+  el('status').textContent = message;
+  el('summary').textContent = '';
+  el('rows').replaceChildren();
+}
+function run(example) {
+  resetView('');
+  const input = el('entry').value;
+  if (input.length > 65536) return resetView('Keep the input below 65,536 characters.');
+  let entry;
+  try { entry = JSON.parse(input); } catch { return resetView('Paste valid JSON, or load the example.'); }
+  try {
+    const {checked,missing,failures,omitted} = compare(ref,entry);
+    const lead = example ? 'Example · ' : '';
+    el('status').textContent = lead + checked+' checked · '+failures.length+' different · '+missing+' unchecked';
+    el('summary').textContent = 'The match is the raw answer. The field rule translates that answer into a decision. Only “yes” counts as a match in these cases.';
+    for (const f of failures) el('rows').append(caseCard(f));
+    if (!failures.length) {
+      const msg = node('p',missing ? 'All submitted rows agree. Coverage is partial.' : 'All 32 cases agree.');
+      msg.className = 'pass';
+      el('rows').append(msg);
+    }
+    if (missing) {
+      const other = node('details');
+      other.append(node('summary','Unchecked cases ('+missing+')'),node('p',omitted.join(', ')));
+      el('rows').append(other);
+    }
+  } catch (error) { resetView(error.message); }
+}
+el('entry').oninput = () => resetView('Input changed. Compare again to refresh the results.');
+el('clear').onclick = () => {el('entry').value = ''; resetView(''); el('entry').focus();};
+el('run').onclick = () => run(false);
+el('loadDemo').onclick = () => {
+  const rows = data.sample.results.map(row => '    '+JSON.stringify(row)).join(',\n');
+  el('entry').value = '{\n  "format": "debrel-results-v1",\n  "results": [\n'+rows+'\n  ]\n}';
+  run(true);
+};
+el('download').onclick = () => {
+  const cases = [...ref.byId.values()].map(({id,fixture,field,expr}) => ({id,fixture,field,expression:expr}));
+  save('debrel-inputs.json',pretty({architecture:data.fixtures.architecture,fixtures:data.fixtures.fixtures,cases})+'\n','application/json');
+};
+el('loadDemo').onclick();
+
+</script>
+</body>
+</html>
